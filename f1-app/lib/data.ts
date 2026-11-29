@@ -92,7 +92,7 @@ export const RACES: Race[] = [
   { r: 19, name: "Mexico City Grand Prix",          circuit: "Autódromo Hermanos Rodríguez",    flag: "🇲🇽", date: "2026-11-01", startUtc: "2026-11-01T20:00:00Z", qualifyingUtc: "2026-10-31T21:00:00Z", weekendStartUtc: "2026-10-30T18:30:00Z", sprint: false },
   { r: 20, name: "Brazilian Grand Prix",            circuit: "Autódromo José Carlos Pace",      flag: "🇧🇷", date: "2026-11-08", startUtc: "2026-11-08T17:00:00Z", qualifyingUtc: "2026-11-07T18:00:00Z", weekendStartUtc: "2026-11-06T15:30:00Z", sprint: false },
   { r: 21, name: "Las Vegas Grand Prix",            circuit: "Las Vegas Strip Circuit",         flag: "🇺🇸", date: "2026-11-21", startUtc: "2026-11-22T04:00:00Z", qualifyingUtc: "2026-11-21T04:00:00Z", weekendStartUtc: "2026-11-20T00:30:00Z", sprint: false },
-  { r: 22, name: "Qatar Grand Prix",                circuit: "Lusail International Circuit",    flag: "🇶🇦", date: "2026-11-29", startUtc: "2026-11-29T16:00:00Z", qualifyingUtc: "2026-11-28T18:00:00Z", weekendStartUtc: "2026-11-27T13:30:00Z", sprint: false },
+  { r: 22, name: "Qatar Grand Prix",                circuit: "Lusail International Circuit",    flag: "🇶🇦", date: "2026-11-29", startUtc: "2026-11-29T16:00:00Z", qualifyingUtc: "2026-11-28T18:00:00Z", qualUnlockUntilUtc: "2026-11-29T17:22:57Z", weekendStartUtc: "2026-11-27T13:30:00Z", sprint: false },
   { r: 23, name: "Abu Dhabi Grand Prix",            circuit: "Yas Marina Circuit",              flag: "🇦🇪", date: "2026-12-06", startUtc: "2026-12-06T13:00:00Z", qualifyingUtc: "2026-12-05T14:00:00Z", weekendStartUtc: "2026-12-04T09:30:00Z", sprint: false },
 ];
 
