@@ -12,6 +12,7 @@ import PredictionsWidget from "@/components/PredictionsWidget";
 import { getWeekendTheme } from "@/lib/weekendThemes";
 import { useBirthdayActive } from "@/lib/birthday";
 import { BirthdayBanner, BirthdayBadge } from "@/components/BirthdayCelebration";
+import SeasonWrapOverlay from "@/components/SeasonWrapOverlay";
 import { getDb } from "@/lib/firebase/db";
 import { loadRaceResult } from "@/lib/resultsStorage";
 import { loadRacePick } from "@/lib/raceStorage";
@@ -724,6 +725,17 @@ export default function HomePage() {
   const atmosphereLines = weekendTheme ? weekendTheme.speedLines : SPEED_LINES;
   const [page, setPage] = useState(Math.floor(nextRaceIdx / PAGE_SIZE));
 
+  // Season is "wrapped" once the final race has started. Resolved on the client
+  // to avoid a hydration mismatch, then kept live so it flips at the flag.
+  const [seasonOver, setSeasonOver] = useState(false);
+  useEffect(() => {
+    const finalStart = new Date(RACES[RACES.length - 1].startUtc).getTime();
+    const check = () => setSeasonOver(Date.now() >= finalStart);
+    check();
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, []);
+
   // Fetch user's pole + winner predictions for the next race
   const [heroPredictions, setHeroPredictions] = useState<{ pole: string | null; winner: string | null }>({ pole: null, winner: null });
   useEffect(() => {
@@ -883,7 +895,11 @@ export default function HomePage() {
       >
         {/* ── Next Race Hero ── */}
         <div className="md:w-[620px] md:shrink-0">
-          <NextRaceHero race={RACES[nextRaceIdx]} predictions={heroPredictions} lastRaceScore={lastRaceScore} />
+          {seasonOver ? (
+            <SeasonWrapOverlay />
+          ) : (
+            <NextRaceHero race={RACES[nextRaceIdx]} predictions={heroPredictions} lastRaceScore={lastRaceScore} />
+          )}
           {currentRaceResult?.qualPole && qualifiedRaceIdx === nextRaceIdx && (
             <WeekendResultsCard result={currentRaceResult} pick={currentRacePick} userId={user?.uid ?? ""} />
           )}
