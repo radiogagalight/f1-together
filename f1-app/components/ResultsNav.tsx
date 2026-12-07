@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RACES, DRIVERS } from "@/lib/data";
+import { ALL_DRIVERS, getDisplaySeason, getSeasonConfig } from "@/lib/data";
 
 const TABS = [
   { href: "/results", label: "Season", match: (p: string) => p === "/results" },
@@ -25,11 +25,11 @@ export default function ResultsNav({ mobile = false }: { mobile?: boolean }) {
   const driverDetail = pathname.match(/^\/results\/drivers\/([^/]+)$/);
   const race =
     raceDetail != null
-      ? RACES.find((r) => r.r === parseInt(raceDetail[1], 10))
+      ? getSeasonConfig(getDisplaySeason()).races.find((r) => r.r === parseInt(raceDetail[1], 10))
       : null;
   const driver =
     driverDetail != null
-      ? DRIVERS.find((d) => d.id === decodeURIComponent(driverDetail[1]))
+      ? ALL_DRIVERS.find((d) => d.id === decodeURIComponent(driverDetail[1]))
       : null;
 
   if (mobile && race) {
@@ -100,7 +100,7 @@ export default function ResultsNav({ mobile = false }: { mobile?: boolean }) {
           className="text-xs font-bold uppercase tracking-widest"
           style={{ color: "var(--muted)" }}
         >
-          2026 Results
+          {getDisplaySeason()} Results
         </span>
       </div>
       <nav className="flex flex-col gap-0.5">

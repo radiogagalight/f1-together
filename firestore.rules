@@ -48,14 +48,23 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.user_id == request.auth.uid;
     }
 
-    match /season_picks/{userId} {
+    // Doc ids are season-namespaced ("{season}_{uid}"), so ownership is checked
+    // via the user_id field on write and the uid segment of the id on delete
+    // (which tolerates deleting a not-yet-created doc).
+    match /season_picks/{docId} {
       allow read: if signedIn();
-      allow write: if isOwner(userId);
+      allow create, update: if signedIn()
+        && request.resource.data.user_id == request.auth.uid;
+      allow delete: if signedIn()
+        && docId.split('_')[1] == request.auth.uid;
     }
 
-    match /midseason_picks/{userId} {
+    match /midseason_picks/{docId} {
       allow read: if signedIn();
-      allow write: if isOwner(userId);
+      allow create, update: if signedIn()
+        && request.resource.data.user_id == request.auth.uid;
+      allow delete: if signedIn()
+        && docId.split('_')[1] == request.auth.uid;
     }
 
     match /race_wildcards/{docId} {

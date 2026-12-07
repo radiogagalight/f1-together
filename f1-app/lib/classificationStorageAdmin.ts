@@ -4,12 +4,14 @@ import type {
   ClassificationSession,
   RaceClassification,
 } from "./types";
+import { ACTIVE_SEASON, toSeasonYear, type SeasonYear } from "./data";
 
 function classificationDocId(
   round: number,
-  session: ClassificationSession
+  session: ClassificationSession,
+  season: SeasonYear
 ): string {
-  return `${round}_${session}`;
+  return `${season}_${round}_${session}`;
 }
 
 function parseEntries(raw: unknown): ClassificationEntry[] {
@@ -59,31 +61,35 @@ function dbRowToClassification(
   };
 }
 
-export async function adminLoadAllClassifications(): Promise<RaceClassification[]> {
-  const snap = await getAdminDb()
-    .collection("race_classifications")
-    .orderBy("round", "asc")
-    .get();
-  return snap.docs.map((d) => {
-    const data = d.data() as Record<string, unknown>;
-    const parts = d.id.split("_");
-    const round =
-      typeof data.round === "number" ? data.round : parseInt(parts[0] ?? "0", 10);
-    const session: ClassificationSession =
-      data.session === "sprint" || parts[1] === "sprint" ? "sprint" : "race";
-    return dbRowToClassification(data, round, session);
-  });
+export async function adminLoadAllClassifications(
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<RaceClassification[]> {
+  const snap = await getAdminDb().collection("race_classifications").get();
+  return snap.docs
+    .filter((d) => toSeasonYear((d.data() as Record<string, unknown>).season) === season)
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const parts = d.id.split("_");
+      const round =
+        typeof data.round === "number" ? data.round : parseInt(parts[parts.length - 2] ?? "0", 10);
+      const session: ClassificationSession =
+        data.session === "sprint" || parts[parts.length - 1] === "sprint" ? "sprint" : "race";
+      return dbRowToClassification(data, round, session);
+    })
+    .sort((a, b) => a.round - b.round);
 }
 
 export async function adminSaveClassification(
   classification: RaceClassification,
-  manuallyOverridden = false
+  manuallyOverridden = false,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
   await getAdminDb()
     .collection("race_classifications")
-    .doc(classificationDocId(classification.round, classification.session))
+    .doc(classificationDocId(classification.round, classification.session, season))
     .set(
       {
+        season,
         round: classification.round,
         session: classification.session,
         entries: classification.entries,

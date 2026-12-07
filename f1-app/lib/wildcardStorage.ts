@@ -4,7 +4,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
   getDocs,
   setDoc,
   addDoc,
@@ -12,7 +11,11 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import type { RaceWildcard, WildcardPrediction, WildcardQuestionType } from "./types";
+import { ACTIVE_SEASON, type SeasonYear } from "./data";
 
+// Wildcard ids are Firestore auto-ids (globally unique across seasons), so the
+// pick doc id stays {userId}_{wildcardId}. A `season` field is still stored on
+// both the wildcard and the pick so queries can be scoped per season.
 function wcPickDocId(userId: string, wildcardId: string): string {
   return `${userId}_${wildcardId}`;
 }
@@ -33,25 +36,34 @@ function dbRowToWildcard(id: string, row: Record<string, unknown>): RaceWildcard
   };
 }
 
-export async function loadWildcards(round: number, db: Firestore): Promise<RaceWildcard[]> {
+export async function loadWildcards(
+  round: number,
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<RaceWildcard[]> {
+  // Scoped by season + round. Sorted in memory to avoid a composite index.
   const q = query(
     collection(db, "race_wildcards"),
-    where("round", "==", round),
-    orderBy("display_order", "asc")
+    where("season", "==", season),
+    where("round", "==", round)
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => dbRowToWildcard(d.id, d.data() as Record<string, unknown>));
+  return snap.docs
+    .map((d) => dbRowToWildcard(d.id, d.data() as Record<string, unknown>))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
 }
 
 export async function loadWildcardPredictions(
   userId: string,
   round: number,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<WildcardPrediction[]> {
   const picksSnap = await getDocs(
     query(
       collection(db, "wildcard_picks"),
       where("user_id", "==", userId),
+      where("season", "==", season),
       where("round", "==", round)
     )
   );
@@ -73,12 +85,14 @@ export async function saveWildcardPick(
   pickValue: string,
   boosted: boolean,
   round: number,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
   const ref = doc(db, "wildcard_picks", wcPickDocId(userId, wildcardId));
   await setDoc(ref, {
     user_id: userId,
     wildcard_id: wildcardId,
+    season,
     round,
     pick_value: pickValue,
     boosted,
@@ -105,9 +119,11 @@ export async function createWildcard(
     unit?: string | null;
     maxPicks?: number | null;
   },
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<RaceWildcard> {
   const ref = await addDoc(collection(db, "race_wildcards"), {
+    season,
     round,
     question: data.question,
     question_type: data.questionType,

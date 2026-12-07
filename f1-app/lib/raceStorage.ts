@@ -1,6 +1,7 @@
 import type { Firestore } from "firebase/firestore";
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import type { RacePrediction } from "./types";
+import { ACTIVE_SEASON, type SeasonYear } from "./data";
 
 const DEFAULT_RACE_PREDICTION: RacePrediction = {
   qualPole: null,
@@ -23,8 +24,8 @@ const DEFAULT_RACE_PREDICTION: RacePrediction = {
   sprintP3: null,
 };
 
-function pickDocId(userId: string, round: number): string {
-  return `${userId}_${round}`;
+function pickDocId(userId: string, round: number, season: SeasonYear): string {
+  return `${season}_${userId}_${round}`;
 }
 
 function dbRowToRacePick(row: Record<string, unknown>): RacePrediction {
@@ -53,9 +54,10 @@ function dbRowToRacePick(row: Record<string, unknown>): RacePrediction {
 export async function loadRacePick(
   userId: string,
   round: number,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<RacePrediction> {
-  const ref = doc(db, "race_picks", pickDocId(userId, round));
+  const ref = doc(db, "race_picks", pickDocId(userId, round, season));
   const snap = await getDoc(ref);
   if (!snap.exists()) return { ...DEFAULT_RACE_PREDICTION };
   return dbRowToRacePick(snap.data() as Record<string, unknown>);
@@ -65,13 +67,15 @@ export async function saveRacePick(
   userId: string,
   round: number,
   predictions: RacePrediction,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
-  const ref = doc(db, "race_picks", pickDocId(userId, round));
+  const ref = doc(db, "race_picks", pickDocId(userId, round, season));
   await setDoc(
     ref,
     {
       user_id: userId,
+      season,
       round,
       qual_pole: predictions.qualPole,
       qual_p2: predictions.qualP2,
@@ -99,9 +103,14 @@ export async function saveRacePick(
 
 export async function loadRacePickStatuses(
   userId: string,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<Map<number, number>> {
-  const q = query(collection(db, "race_picks"), where("user_id", "==", userId));
+  const q = query(
+    collection(db, "race_picks"),
+    where("user_id", "==", userId),
+    where("season", "==", season)
+  );
   const snap = await getDocs(q);
   const map = new Map<number, number>();
   snap.forEach((d) => {

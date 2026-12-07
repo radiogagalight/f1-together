@@ -11,7 +11,7 @@ import {
   ResultsSkeleton,
   SectionHeader,
 } from "@/components/results/ChampionshipTable";
-import { DRIVERS, RACES } from "@/lib/data";
+import { ALL_DRIVERS, getDisplaySeason, getSeasonConfig } from "@/lib/data";
 import { TEAM_COLORS } from "@/lib/teamColors";
 import { getPickResultStatus, PICK_POINTS, scoreRound } from "@/lib/scoring";
 import { constructorIdForDriver } from "@/lib/f1Points";
@@ -24,12 +24,12 @@ import type {
 } from "@/lib/types";
 
 function driverName(id: string): string {
-  return DRIVERS.find((d) => d.id === id)?.name ?? id;
+  return ALL_DRIVERS.find((d) => d.id === id)?.name ?? id;
 }
 
 function shortName(id: string | null): string {
   if (!id) return "—";
-  return DRIVERS.find((d) => d.id === id)?.name.split(" ").pop() ?? id;
+  return ALL_DRIVERS.find((d) => d.id === id)?.name.split(" ").pop() ?? id;
 }
 
 function statusColor(status: ReturnType<typeof getPickResultStatus>): string {
@@ -164,15 +164,16 @@ export default function ResultsRaceDetailPage() {
   const { data, loading, error, reload } = useSeasonResults();
   const [pick, setPick] = useState<RacePrediction | null>(null);
 
-  const race = RACES.find((r) => r.r === round);
+  const displaySeason = getDisplaySeason();
+  const race = getSeasonConfig(displaySeason).races.find((r) => r.r === round);
 
   useEffect(() => {
     if (!user || !Number.isFinite(round)) {
       setPick(null);
       return;
     }
-    loadRacePick(user.uid, round, getDb()).then(setPick);
-  }, [user, round]);
+    loadRacePick(user.uid, round, getDb(), displaySeason).then(setPick);
+  }, [user, round, displaySeason]);
 
   const raceClas = data?.classifications.find(
     (c) => c.round === round && c.session === "race"

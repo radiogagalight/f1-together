@@ -1,4 +1,10 @@
-import { CONSTRUCTORS, DRIVERS } from "./data";
+import {
+  ACTIVE_SEASON,
+  ALL_CONSTRUCTORS,
+  ALL_DRIVERS,
+  getSeasonConfig,
+  type SeasonYear,
+} from "./data";
 import type {
   ChampionshipStanding,
   ClassificationEntry,
@@ -35,9 +41,10 @@ export function pointsForSession(
 }
 
 export function constructorIdForDriver(driverId: string): string | null {
-  const driver = DRIVERS.find((d) => d.id === driverId);
+  // Resolved across all seasons so historical driver ids still map to a team.
+  const driver = ALL_DRIVERS.find((d) => d.id === driverId);
   if (!driver) return null;
-  const ctor = CONSTRUCTORS.find((c) => c.name === driver.team);
+  const ctor = ALL_CONSTRUCTORS.find((c) => c.name === driver.team);
   return ctor?.id ?? null;
 }
 
@@ -137,12 +144,14 @@ export function mergeClassifications(
 
 export function aggregateChampionship(
   classifications: RaceClassification[],
-  raceResults: RaceResult[] = []
+  raceResults: RaceResult[] = [],
+  season: SeasonYear = ACTIVE_SEASON
 ): {
   driverStandings: ChampionshipStanding[];
   constructorStandings: ChampionshipStanding[];
   completedRounds: number[];
 } {
+  const grid = getSeasonConfig(season);
   const poleByRound = new Map<number, string>();
   for (const r of raceResults) {
     if (r.qualPole) poleByRound.set(r.round, r.qualPole);
@@ -234,12 +243,12 @@ export function aggregateChampionship(
     completedRounds.add(round);
   }
 
-  // Seed all grid drivers with zero rows when any results exist
+  // Seed the season's grid drivers with zero rows when any results exist
   if (classifications.length > 0 || raceResults.length > 0) {
-    for (const driver of DRIVERS) {
+    for (const driver of grid.drivers) {
       ensureDriver(driver.id);
     }
-    for (const ctor of CONSTRUCTORS) {
+    for (const ctor of grid.constructors) {
       ensureCtor(ctor.id);
     }
   }
@@ -254,7 +263,7 @@ export function aggregateChampionship(
       pos: number
     ): number =>
       Object.values(finishes).filter((p) => p === pos).length;
-    for (let pos = 1; pos <= DRIVERS.length; pos++) {
+    for (let pos = 1; pos <= ALL_DRIVERS.length; pos++) {
       const diff = countAt(b.finishesByRound, pos) - countAt(a.finishesByRound, pos);
       if (diff !== 0) return diff;
     }
@@ -264,7 +273,7 @@ export function aggregateChampionship(
   function rankDrivers(): ChampionshipStanding[] {
     return [...drivers.entries()]
       .map(([id, a]) => {
-        const driver = DRIVERS.find((d) => d.id === id);
+        const driver = ALL_DRIVERS.find((d) => d.id === id);
         return {
           id,
           name: driver?.name ?? id,
@@ -288,7 +297,7 @@ export function aggregateChampionship(
   function rankConstructors(): ChampionshipStanding[] {
     return [...constructors.entries()]
       .map(([id, a]) => {
-        const ctor = CONSTRUCTORS.find((c) => c.id === id);
+        const ctor = ALL_CONSTRUCTORS.find((c) => c.id === id);
         return {
           id,
           name: ctor?.name ?? id,

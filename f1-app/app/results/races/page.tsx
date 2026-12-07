@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { RACES } from "@/lib/data";
+import { getDisplaySeason, getSeasonConfig } from "@/lib/data";
 import { useSeasonResults } from "@/hooks/useSeasonResults";
 import {
   ResultsEmptyState,
@@ -11,6 +11,7 @@ import {
 
 export default function ResultsRacesPage() {
   const { data, loading, error, reload } = useSeasonResults();
+  const RACES = getSeasonConfig(getDisplaySeason()).races;
 
   const classByRound = new Map<number, { race?: boolean; sprint?: boolean; incomplete: boolean }>();
   if (data) {

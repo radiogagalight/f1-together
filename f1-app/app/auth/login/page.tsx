@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { ACTIVE_SEASON } from "@/lib/data";
 import {
   getAuth,
   signInWithEmailAndPassword,
@@ -140,7 +141,7 @@ export default function LoginPage() {
           </h1>
 
           <p className="text-base md:text-lg mb-10" style={{ color: "var(--muted)" }}>
-            Predict the 2026 season.
+            Predict the {ACTIVE_SEASON} season.
             <br />
             Beat your crew.
           </p>

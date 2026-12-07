@@ -1,6 +1,12 @@
 import type { Firestore } from "firebase/firestore";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import type { SeasonPredictions } from "./types";
+import { ACTIVE_SEASON, type SeasonYear } from "./data";
+
+/** season_picks doc id, namespaced per season so seasons never overwrite each other. */
+function seasonPickDocId(userId: string, season: SeasonYear): string {
+  return `${season}_${userId}`;
+}
 
 const DEFAULT_PREDICTIONS: SeasonPredictions = {
   wdcWinner: null,
@@ -34,8 +40,12 @@ function dbRowToPredictions(row: Record<string, string | null>): SeasonPredictio
   };
 }
 
-export async function loadPredictions(userId: string, db: Firestore): Promise<SeasonPredictions> {
-  const ref = doc(db, "season_picks", userId);
+export async function loadPredictions(
+  userId: string,
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<SeasonPredictions> {
+  const ref = doc(db, "season_picks", seasonPickDocId(userId, season));
   const snap = await getDoc(ref);
   if (!snap.exists()) return { ...DEFAULT_PREDICTIONS };
   return dbRowToPredictions(snap.data() as Record<string, string | null>);
@@ -45,14 +55,16 @@ export async function savePrediction(
   userId: string,
   key: keyof SeasonPredictions,
   value: string | null,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
   const column = KEY_MAP[key];
-  const ref = doc(db, "season_picks", userId);
+  const ref = doc(db, "season_picks", seasonPickDocId(userId, season));
   await setDoc(
     ref,
     {
       user_id: userId,
+      season,
       [column]: value,
       updated_at: new Date().toISOString(),
     },
@@ -60,6 +72,10 @@ export async function savePrediction(
   );
 }
 
-export async function clearPredictions(userId: string, db: Firestore): Promise<void> {
-  await deleteDoc(doc(db, "season_picks", userId));
+export async function clearPredictions(
+  userId: string,
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<void> {
+  await deleteDoc(doc(db, "season_picks", seasonPickDocId(userId, season)));
 }

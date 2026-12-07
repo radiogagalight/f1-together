@@ -4,7 +4,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useSeasonPredictions } from "@/hooks/useSeasonPredictions";
 import CategoryCard from "./CategoryCard";
 import MidseasonPredictions from "./MidseasonPredictions";
-import { CATEGORIES } from "@/lib/data";
+import { CATEGORIES, RACES } from "@/lib/data";
 import type { SeasonPredictions } from "@/lib/types";
 
 const GROUPS: { label: string; keys: (keyof SeasonPredictions)[] }[] = [
@@ -16,7 +16,9 @@ const GROUPS: { label: string; keys: (keyof SeasonPredictions)[] }[] = [
 export default function SeasonPredictions() {
   const { user } = useAuth();
   const { predictions, setPrediction, savedKey, loading } = useSeasonPredictions(user?.uid);
-  const isLocked = true;
+  // Season predictions lock when the season's opening race begins.
+  const seasonOpenerUtc = RACES[0]?.startUtc;
+  const isLocked = seasonOpenerUtc ? Date.now() >= new Date(seasonOpenerUtc).getTime() : true;
 
   const predictedCount = predictions
     ? Object.values(predictions).filter((v) => v !== null).length

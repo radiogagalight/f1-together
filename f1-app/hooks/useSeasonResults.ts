@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { getDb } from "@/lib/firebase/db";
+import { getDisplaySeason } from "@/lib/data";
 import { loadSeasonResultsPayload } from "@/lib/seasonResults";
 import type { SeasonResultsPayload } from "@/lib/types";
 
@@ -23,7 +24,7 @@ export function useSeasonResults() {
     setLoading(true);
     setError(false);
     try {
-      const payload = await loadSeasonResultsPayload(getDb());
+      const payload = await loadSeasonResultsPayload(getDb(), getDisplaySeason());
       setData(payload);
     } catch {
       setError(true);

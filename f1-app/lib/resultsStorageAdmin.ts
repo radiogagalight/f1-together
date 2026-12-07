@@ -1,5 +1,10 @@
 import { getAdminDb } from "@/lib/firebase/admin";
 import type { RaceResult } from "./types";
+import { ACTIVE_SEASON, type SeasonYear } from "./data";
+
+function resultDocId(round: number, season: SeasonYear): string {
+  return `${season}_${round}`;
+}
 
 function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {
   return {
@@ -27,8 +32,11 @@ function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {
   };
 }
 
-export async function adminLoadRaceResult(round: number): Promise<RaceResult | null> {
-  const snap = await getAdminDb().collection("race_results").doc(String(round)).get();
+export async function adminLoadRaceResult(
+  round: number,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<RaceResult | null> {
+  const snap = await getAdminDb().collection("race_results").doc(resultDocId(round, season)).get();
   if (!snap.exists) return null;
   const data = snap.data() as Record<string, unknown>;
   return dbRowToRaceResult({ ...data, round });
@@ -37,13 +45,15 @@ export async function adminLoadRaceResult(round: number): Promise<RaceResult | n
 export async function adminSaveRaceResult(
   round: number,
   result: Partial<RaceResult>,
-  manuallyOverridden: boolean
+  manuallyOverridden: boolean,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
   await getAdminDb()
     .collection("race_results")
-    .doc(String(round))
+    .doc(resultDocId(round, season))
     .set(
       {
+        season,
         round,
         qual_pole: result.qualPole ?? null,
         qual_p2: result.qualP2 ?? null,

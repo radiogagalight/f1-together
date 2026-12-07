@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RACES } from "@/lib/data";
+import { RACES, ACTIVE_SEASON } from "@/lib/data";
 
 interface Props {
   mobile?: boolean;
@@ -100,7 +100,7 @@ export default function PredictionsNav({ mobile = false }: Props) {
           className="text-xs font-bold uppercase tracking-widest"
           style={{ color: "var(--muted)" }}
         >
-          2026 Predictions
+          {ACTIVE_SEASON} Predictions
         </span>
       </div>
 

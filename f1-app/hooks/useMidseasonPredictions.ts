@@ -3,9 +3,15 @@
 import { useState, useEffect, useCallback } from "react";
 import type { MidseasonPredictions } from "@/lib/types";
 import { getDb } from "@/lib/firebase/db";
+import { ACTIVE_SEASON } from "@/lib/data";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 const DEFAULT: MidseasonPredictions = { wdcWinner: null, wccWinner: null };
+
+/** midseason_picks doc id, namespaced per season. */
+function midseasonDocId(userId: string): string {
+  return `${ACTIVE_SEASON}_${userId}`;
+}
 
 export function useMidseasonPredictions(userId: string | undefined) {
   const [predictions, setPredictions] = useState<MidseasonPredictions | null>(null);
@@ -19,7 +25,7 @@ export function useMidseasonPredictions(userId: string | undefined) {
       return;
     }
     setLoading(true);
-    getDoc(doc(db, "midseason_picks", userId)).then((snap) => {
+    getDoc(doc(db, "midseason_picks", midseasonDocId(userId))).then((snap) => {
       const data = snap.data();
       setPredictions(
         data
@@ -44,9 +50,10 @@ export function useMidseasonPredictions(userId: string | undefined) {
       }
       const col = key === "wdcWinner" ? "wdc_winner" : "wcc_winner";
       setDoc(
-        doc(db, "midseason_picks", userId),
+        doc(db, "midseason_picks", midseasonDocId(userId)),
         {
           user_id: userId,
+          season: ACTIVE_SEASON,
           [col]: value,
           updated_at: new Date().toISOString(),
         },

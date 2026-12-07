@@ -3,11 +3,11 @@
 import { useAuth } from "@/components/AuthProvider";
 import { useMidseasonPredictions } from "@/hooks/useMidseasonPredictions";
 import CategoryCard from "./CategoryCard";
-import { CATEGORIES, RACES } from "@/lib/data";
+import { CATEGORIES, RACES, formatDate } from "@/lib/data";
 import type { MidseasonPredictions } from "@/lib/types";
 
-const RACE_12 = RACES.find((r) => r.r === 12)!; // Belgian GP  — window opens
-const RACE_13 = RACES.find((r) => r.r === 13)!; // Hungarian GP — window closes
+const RACE_12 = RACES.find((r) => r.r === 12)!; // round 12 — window opens
+const RACE_13 = RACES.find((r) => r.r === 13)!; // round 13 — window closes
 
 const MIDSEASON_CATS = CATEGORIES.filter(
   (c) => c.key === "wdcWinner" || c.key === "wccWinner"
@@ -74,10 +74,10 @@ export default function MidseasonPredictions() {
         </div>
         <p className="text-xs ml-4" style={{ color: "rgba(255,200,0,0.65)" }}>
           {isLocked
-            ? "Mid-season predictions are locked — the Hungarian GP has started."
+            ? `Mid-season predictions are locked — the ${RACE_13.name} has started.`
             : isOpen
-            ? "Revise your championship predictions — window closes at Hungarian GP lights out (26 Jul)."
-            : "Revise your WDC & WCC predictions at the halfway point. Opens after the Belgian GP (19 Jul)."}
+            ? `Revise your championship predictions — window closes at ${RACE_13.name} lights out (${formatDate(RACE_13.date)}).`
+            : `Revise your WDC & WCC predictions at the halfway point. Opens after the ${RACE_12.name} (${formatDate(RACE_12.date)}).`}
         </p>
       </div>
 

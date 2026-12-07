@@ -4,8 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  orderBy,
-  query,
   setDoc,
 } from "firebase/firestore";
 import type {
@@ -13,12 +11,14 @@ import type {
   ClassificationSession,
   RaceClassification,
 } from "./types";
+import { ACTIVE_SEASON, toSeasonYear, type SeasonYear } from "./data";
 
 export function classificationDocId(
   round: number,
-  session: ClassificationSession
+  session: ClassificationSession,
+  season: SeasonYear = ACTIVE_SEASON
 ): string {
-  return `${round}_${session}`;
+  return `${season}_${round}_${session}`;
 }
 
 function parseEntries(raw: unknown): ClassificationEntry[] {
@@ -71,43 +71,52 @@ function dbRowToClassification(
 export async function loadClassification(
   round: number,
   session: ClassificationSession,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<RaceClassification | null> {
-  const ref = doc(db, "race_classifications", classificationDocId(round, session));
+  const ref = doc(db, "race_classifications", classificationDocId(round, session, season));
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
   return dbRowToClassification(snap.data() as Record<string, unknown>, round, session);
 }
 
 export async function loadAllClassifications(
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<RaceClassification[]> {
-  const q = query(collection(db, "race_classifications"), orderBy("round", "asc"));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => {
-    const data = d.data() as Record<string, unknown>;
-    const parts = d.id.split("_");
-    const round =
-      typeof data.round === "number" ? data.round : parseInt(parts[0] ?? "0", 10);
-    const session: ClassificationSession =
-      data.session === "sprint" || parts[1] === "sprint" ? "sprint" : "race";
-    return dbRowToClassification(data, round, session);
-  });
+  // Scans the whole collection and filters by season in memory so legacy docs
+  // written before the season field existed still resolve (treated as 2026).
+  const snap = await getDocs(collection(db, "race_classifications"));
+  return snap.docs
+    .filter((d) => toSeasonYear((d.data() as Record<string, unknown>).season) === season)
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      // Doc id is `${season}_${round}_${session}`; session is the last segment.
+      const parts = d.id.split("_");
+      const round =
+        typeof data.round === "number" ? data.round : parseInt(parts[parts.length - 2] ?? "0", 10);
+      const session: ClassificationSession =
+        data.session === "sprint" || parts[parts.length - 1] === "sprint" ? "sprint" : "race";
+      return dbRowToClassification(data, round, session);
+    })
+    .sort((a, b) => a.round - b.round);
 }
 
 export async function saveClassification(
   classification: RaceClassification,
   db: Firestore,
-  manuallyOverridden = false
+  manuallyOverridden = false,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
   const ref = doc(
     db,
     "race_classifications",
-    classificationDocId(classification.round, classification.session)
+    classificationDocId(classification.round, classification.session, season)
   );
   await setDoc(
     ref,
     {
+      season,
       round: classification.round,
       session: classification.session,
       entries: classification.entries,

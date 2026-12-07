@@ -11,7 +11,7 @@ import {
   ResultsSkeleton,
   SectionHeader,
 } from "@/components/results/ChampionshipTable";
-import { DRIVERS, RACES } from "@/lib/data";
+import { ALL_DRIVERS, getDisplaySeason, getSeasonConfig, toSeasonYear } from "@/lib/data";
 import { TEAM_COLORS, hexToRgb } from "@/lib/teamColors";
 import { constructorIdForDriver } from "@/lib/f1Points";
 
@@ -41,7 +41,8 @@ export default function ResultsDriverDetailPage() {
   const { data, loading, error, reload } = useSeasonResults();
   const [pickedRounds, setPickedRounds] = useState<Set<number>>(new Set());
 
-  const driver = DRIVERS.find((d) => d.id === driverId);
+  const displaySeason = getDisplaySeason();
+  const driver = ALL_DRIVERS.find((d) => d.id === driverId);
   const standing = data?.driverStandings.find((s) => s.id === driverId);
   const ctorId = constructorIdForDriver(driverId);
   const accent = ctorId ? TEAM_COLORS[ctorId] ?? "#e10600" : "#e10600";
@@ -58,6 +59,7 @@ export default function ResultsDriverDetailPage() {
       const rounds = new Set<number>();
       for (const docSnap of snap.docs) {
         const row = docSnap.data() as Record<string, unknown>;
+        if (toSeasonYear(row.season) !== displaySeason) continue;
         const round = typeof row.round === "number" ? row.round : null;
         if (round == null) continue;
         const hit = SCORING_KEYS.some((k) => row[k] === driverId);
@@ -66,11 +68,11 @@ export default function ResultsDriverDetailPage() {
       setPickedRounds(rounds);
     }
     void load();
-  }, [user, driverId]);
+  }, [user, driverId, displaySeason]);
 
   const finishSeries = useMemo(() => {
     if (!standing?.finishesByRound) return [];
-    return RACES.map((r) => ({
+    return getSeasonConfig(displaySeason).races.map((r) => ({
       round: r.r,
       race: r,
       finish: standing.finishesByRound?.[r.r] ?? null,
@@ -78,7 +80,7 @@ export default function ResultsDriverDetailPage() {
       hasResult: data?.completedRounds.includes(r.r) ?? false,
       youPicked: pickedRounds.has(r.r),
     }));
-  }, [standing, data, pickedRounds]);
+  }, [standing, data, pickedRounds, displaySeason]);
 
   const rank =
     data?.driverStandings.findIndex((s) => s.id === driverId) ?? -1;

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { RACES, CONSTRUCTORS, DRIVERS, formatRaceDate, flagToCC } from "@/lib/data";
+import { RACES, CONSTRUCTORS, DRIVERS, ACTIVE_SEASON, formatRaceDate, flagToCC, hasSeasonStarted } from "@/lib/data";
 import { RACE_FACTS } from "@/lib/raceFacts";
 import { hexToRgb, TEAM_COLORS } from "@/lib/teamColors";
 import { DRIVER_IMAGES } from "@/lib/driverImages";
@@ -725,12 +725,17 @@ export default function HomePage() {
   const atmosphereLines = weekendTheme ? weekendTheme.speedLines : SPEED_LINES;
   const [page, setPage] = useState(Math.floor(nextRaceIdx / PAGE_SIZE));
 
-  // Season is "wrapped" once the final race has started. Resolved on the client
-  // to avoid a hydration mismatch, then kept live so it flips at the flag.
+  // Show the season-wrap overlay while we're between seasons: either the active
+  // season hasn't started racing yet (off-season gap) or its final race is done.
+  // Resolved on the client to avoid a hydration mismatch, then kept live so it
+  // flips at the lights of the new season's opener. RACES is the active season.
   const [seasonOver, setSeasonOver] = useState(false);
   useEffect(() => {
     const finalStart = new Date(RACES[RACES.length - 1].startUtc).getTime();
-    const check = () => setSeasonOver(Date.now() >= finalStart);
+    const check = () => {
+      const now = Date.now();
+      setSeasonOver(!hasSeasonStarted(ACTIVE_SEASON, now) || now >= finalStart);
+    };
     check();
     const id = setInterval(check, 1000);
     return () => clearInterval(id);
@@ -880,7 +885,7 @@ export default function HomePage() {
           >
             <h2 style={{ fontFamily: "var(--font-orbitron)", fontSize: "22px", fontWeight: 600, letterSpacing: "0.02em", lineHeight: 1 }}>
               <span style={{ color: "var(--f1-red)" }}>F1</span>
-              <span style={{ color: "rgba(255,255,255,0.90)" }}> 2026 Season</span>
+              <span style={{ color: "rgba(255,255,255,0.90)" }}> {ACTIVE_SEASON} Season</span>
             </h2>
           </div>
 

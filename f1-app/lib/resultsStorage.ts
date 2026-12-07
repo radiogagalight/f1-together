@@ -1,9 +1,10 @@
 import type { Firestore } from "firebase/firestore";
-import { doc, getDoc, setDoc, collection, getDocs, query, orderBy } from "firebase/firestore";
+import { doc, getDoc, setDoc, collection, getDocs } from "firebase/firestore";
 import type { RaceResult } from "./types";
+import { ACTIVE_SEASON, toSeasonYear, type SeasonYear } from "./data";
 
-function resultDocId(round: number): string {
-  return String(round);
+function resultDocId(round: number, season: SeasonYear): string {
+  return `${season}_${round}`;
 }
 
 function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {
@@ -32,34 +33,48 @@ function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {
   };
 }
 
-export async function loadRaceResult(round: number, db: Firestore): Promise<RaceResult | null> {
-  const ref = doc(db, "race_results", resultDocId(round));
+export async function loadRaceResult(
+  round: number,
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<RaceResult | null> {
+  const ref = doc(db, "race_results", resultDocId(round, season));
   const snap = await getDoc(ref);
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
   return dbRowToRaceResult({ ...data, round });
 }
 
-export async function loadAllRaceResults(db: Firestore): Promise<RaceResult[]> {
-  const q = query(collection(db, "race_results"), orderBy("round", "asc"));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => {
-    const data = d.data() as Record<string, unknown>;
-    const round = typeof data.round === "number" ? data.round : parseInt(d.id, 10);
-    return dbRowToRaceResult({ ...data, round });
-  });
+export async function loadAllRaceResults(
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
+): Promise<RaceResult[]> {
+  // Scans the whole collection and filters by season in memory so that it stays
+  // correct for legacy docs written before the season field existed (treated as
+  // 2026). Equality-indexed queries would miss those during the migration window.
+  const snap = await getDocs(collection(db, "race_results"));
+  return snap.docs
+    .filter((d) => toSeasonYear((d.data() as Record<string, unknown>).season) === season)
+    .map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      const round = typeof data.round === "number" ? data.round : parseInt(d.id.split("_").pop() ?? "0", 10);
+      return dbRowToRaceResult({ ...data, round });
+    })
+    .sort((a, b) => a.round - b.round);
 }
 
 export async function saveRaceResult(
   round: number,
   result: Partial<RaceResult>,
   manuallyOverridden: boolean,
-  db: Firestore
+  db: Firestore,
+  season: SeasonYear = ACTIVE_SEASON
 ): Promise<void> {
-  const ref = doc(db, "race_results", resultDocId(round));
+  const ref = doc(db, "race_results", resultDocId(round, season));
   await setDoc(
     ref,
     {
+      season,
       round,
       qual_pole: result.qualPole ?? null,
       qual_p2: result.qualP2 ?? null,

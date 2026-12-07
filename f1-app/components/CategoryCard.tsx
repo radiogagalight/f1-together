@@ -55,8 +55,11 @@ export default function CategoryCard({ category, value, isSaved, disabled, onPre
   const displayLabel = getLabel(category, value);
   const hasPick = value !== null;
   const pickColor = getPickColor(category, value);
-  const isCorrect = value === SEASON_ANSWERS[category.key];
-  const resultColor = !hasPick ? null : isCorrect ? "#22c55e" : "#ef4444";
+  // The official answer is null until the season concludes; show no correct/wrong
+  // colouring while it is still TBD so in-progress picks stay neutral.
+  const answer = SEASON_ANSWERS[category.key];
+  const isCorrect = answer != null && value === answer;
+  const resultColor = !hasPick || answer == null ? null : isCorrect ? "#22c55e" : "#ef4444";
 
   return (
     <div

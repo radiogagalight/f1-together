@@ -6,7 +6,15 @@ import { getDb } from "@/lib/firebase/db";
 import { collection, getDocs } from "firebase/firestore";
 import { useAuth } from "@/components/AuthProvider";
 import { buildLeaderboard, getPickResultStatus, PICK_POINTS } from "@/lib/scoring";
-import { RACES, DRIVERS, SEASON_ANSWERS } from "@/lib/data";
+import {
+  ALL_DRIVERS,
+  SEASONS,
+  getDisplaySeason,
+  getSeasonConfig,
+  hasSeasonStarted,
+  toSeasonYear,
+  type SeasonYear,
+} from "@/lib/data";
 import { TEAM_COLORS, hexToRgb } from "@/lib/teamColors";
 import type { RaceResult, RacePrediction, LeaderboardEntry, ScoreBreakdown, SeasonPredictions } from "@/lib/types";
 
@@ -116,11 +124,11 @@ type SeasonPickRow = { userId: string; picks: SeasonPredictions };
 
 function driverLastName(id: string | null | undefined): string {
   if (!id) return "—";
-  return DRIVERS.find((d) => d.id === id)?.name.split(" ").pop() ?? id;
+  return ALL_DRIVERS.find((d) => d.id === id)?.name.split(" ").pop() ?? id;
 }
 function driverTeamColor(id: string | null | undefined): string | null {
   if (!id) return null;
-  const d = DRIVERS.find((d) => d.id === id);
+  const d = ALL_DRIVERS.find((d) => d.id === id);
   return d ? (TEAM_COLORS[d.team.toLowerCase().replace(/\s+/g, "-")] ?? null) : null;
 }
 function constructorName(id: string | null | undefined): string {
@@ -174,6 +182,15 @@ export default function StandingsPage() {
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [expandedRound, setExpandedRound] = useState<Record<string, number | null>>({});
   const [nowMs, setNowMs] = useState(0);
+  // Which season's standings are shown. Defaults to the latest season whose race
+  // weekend has begun (2026 through the 2026→2027 off-season, then 2027). A
+  // switcher appears only once more than one season has started racing, so the
+  // page is unchanged until the 2027 opener.
+  const startedSeasons = SEASONS.filter((s) => hasSeasonStarted(s));
+  const [displaySeason, setDisplaySeason] = useState<SeasonYear>(getDisplaySeason());
+  const cfg = getSeasonConfig(displaySeason);
+  const RACES = cfg.races;
+  const SEASON_ANSWERS = cfg.seasonAnswers;
   useEffect(() => {
     queueMicrotask(() => setNowMs(Date.now()));
     const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -193,15 +210,23 @@ export default function StandingsPage() {
           getDocs(collection(db, "season_picks")),
         ]);
 
-        const results: Array<Record<string, unknown> & { round: number }> =
-          resultsSnap.docs.map((d) => {
-            const row = d.data() as Record<string, unknown>;
-            const round =
-              typeof row.round === "number" ? row.round : parseInt(d.id, 10);
-            return { ...row, round };
-          });
+        // Only this season's docs. Legacy docs without a season field count as 2026.
+        const inSeason = (row: Record<string, unknown>) =>
+          toSeasonYear(row.season) === displaySeason;
 
-        const predictions = picksSnap.docs.map((d) => d.data() as Record<string, unknown>);
+        const results: Array<Record<string, unknown> & { round: number }> =
+          resultsSnap.docs
+            .map((d) => {
+              const row = d.data() as Record<string, unknown>;
+              const round =
+                typeof row.round === "number" ? row.round : parseInt(d.id.split("_").pop() ?? "0", 10);
+              return { ...row, round };
+            })
+            .filter(inSeason);
+
+        const predictions = picksSnap.docs
+          .map((d) => d.data() as Record<string, unknown>)
+          .filter(inSeason);
         const profilesData = profilesSnap.docs.map((d) => {
           const row = d.data() as Record<string, unknown>;
           return {
@@ -211,15 +236,21 @@ export default function StandingsPage() {
           };
         });
         const wildcards: Array<Record<string, unknown> & { id: string }> =
-          wildSnap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Record<string, unknown>),
-          }));
-        const wcPredictions = wcPickSnap.docs.map((d) => d.data() as Record<string, unknown>);
-        const seasonPicksData = seasonSnap.docs.map((d) => {
-          const row = d.data() as Record<string, unknown>;
-          return { user_id: (row.user_id as string) ?? d.id, ...row };
-        });
+          wildSnap.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Record<string, unknown>),
+            }))
+            .filter(inSeason);
+        const wcPredictions = wcPickSnap.docs
+          .map((d) => d.data() as Record<string, unknown>)
+          .filter(inSeason);
+        const seasonPicksData = seasonSnap.docs
+          .map((d) => {
+            const row = d.data() as Record<string, unknown>;
+            return { user_id: (row.user_id as string) ?? d.id, ...row };
+          })
+          .filter(inSeason);
 
         const allResults: RaceResult[] = results.map((row) => ({
           round: row.round,
@@ -332,7 +363,8 @@ export default function StandingsPage() {
       setLoading(false);
     }
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displaySeason]);
 
   // ── Derived ───────────────────────────────────────────────────────────────
   const leaderPts = leaderboard[0]?.totalPoints ?? 0;
@@ -426,9 +458,28 @@ export default function StandingsPage() {
       <div className="mb-7">
         <div className="flex items-center gap-2.5 mb-1">
           <span className="inline-block h-1 w-8 rounded-full" style={{ backgroundColor: "var(--f1-red)" }} />
-          <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>2026 Season</span>
+          <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>{displaySeason} Season</span>
         </div>
-        <h1 className="text-3xl font-black" style={{ color: "var(--foreground)" }}>Standings</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-black" style={{ color: "var(--foreground)" }}>Standings</h1>
+          {startedSeasons.length > 1 && (
+            <div className="flex items-center gap-1 rounded-full p-1" style={{ backgroundColor: "rgba(255,255,255,0.05)", border: "1px solid var(--border)" }}>
+              {startedSeasons.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setDisplaySeason(s)}
+                  className="text-xs font-bold px-3 py-1 rounded-full transition-colors"
+                  style={{
+                    backgroundColor: s === displaySeason ? "var(--f1-red)" : "transparent",
+                    color: s === displaySeason ? "#fff" : "var(--muted)",
+                  }}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {loading && <p className="text-sm py-8 text-center" style={{ color: "var(--muted)" }}>Loading standings…</p>}
@@ -663,8 +714,8 @@ export default function StandingsPage() {
             </div>
           )}
 
-          {/* ── 2026 Season Standings ────────────────────────────────── */}
-          <SectionHeader label="2026 Season Standings" />
+          {/* ── Season Standings ────────────────────────────────── */}
+          <SectionHeader label={`${displaySeason} Season Standings`} />
           <div className="md:flex md:gap-8 md:items-start">
 
             {/* ── Left: Leaderboard ───────────────────────────────────── */}

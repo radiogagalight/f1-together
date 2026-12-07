@@ -11,13 +11,13 @@ import {
   ResultsSkeleton,
   SectionHeader,
 } from "@/components/results/ChampionshipTable";
-import { CONSTRUCTORS, DRIVERS } from "@/lib/data";
+import { ALL_CONSTRUCTORS, ALL_DRIVERS, getDisplaySeason } from "@/lib/data";
 import type { SeasonPredictions } from "@/lib/types";
 
 function nameForPick(id: string | null, type: "driver" | "constructor"): string {
   if (!id) return "—";
-  if (type === "driver") return DRIVERS.find((d) => d.id === id)?.name ?? id;
-  return CONSTRUCTORS.find((c) => c.id === id)?.name ?? id;
+  if (type === "driver") return ALL_DRIVERS.find((d) => d.id === id)?.name ?? id;
+  return ALL_CONSTRUCTORS.find((c) => c.id === id)?.name ?? id;
 }
 
 export default function ResultsSeasonPage() {
@@ -30,7 +30,7 @@ export default function ResultsSeasonPage() {
       setSeasonPicks(null);
       return;
     }
-    loadPredictions(user.uid, getDb()).then(setSeasonPicks);
+    loadPredictions(user.uid, getDb(), getDisplaySeason()).then(setSeasonPicks);
   }, [user]);
 
   const hasResults =
@@ -102,7 +102,7 @@ export default function ResultsSeasonPage() {
   return (
     <div className="max-w-3xl mx-auto px-4 pt-6 pb-28">
       <div className="mb-6">
-        <SectionHeader label="2026 Championship" />
+        <SectionHeader label={`${getDisplaySeason()} Championship`} />
         <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
           Season results
         </h1>
