@@ -1,4 +1,4 @@
-import type { Driver, Constructor, Category } from "./types";
+import type { Driver, Constructor, Category, SeasonPredictions } from "./types";
 
 export const DRIVERS: Driver[] = [
   { id: "max-verstappen",    name: "Max Verstappen",    team: "Red Bull"      },
@@ -163,3 +163,14 @@ export const CATEGORIES: Category[] = [
     type: "constructor",
   },
 ];
+
+/** Final 2026 outcomes for the season predictions. */
+export const SEASON_ANSWERS: Record<keyof SeasonPredictions, string> = {
+  wdcWinner: "kimi-antonelli",
+  wccWinner: "mercedes",
+  mostWins: "kimi-antonelli",
+  mostPoles: "kimi-antonelli",
+  mostPodiums: "kimi-antonelli",
+  mostDnfsDriver: "lance-stroll",
+  mostDnfsConstructor: "aston-martin",
+};

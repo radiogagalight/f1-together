@@ -717,7 +717,7 @@ const SPEED_LINES = [
 
 
 export default function HomePage() {
-  const { user, authReady, displayName, teamAccent, timezoneName, favTeams } = useAuth();
+  const { user, authReady, displayName, teamAccent, timezoneName } = useAuth();
 
   const nextRaceIdx = getNextRaceIndex();
   const weekendTheme = getWeekendTheme(RACES[nextRaceIdx]?.r ?? -1);
@@ -789,32 +789,6 @@ export default function HomePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, lastRace?.r]);
 
-  // ── Rotating favourite team greeting ──
-  const activeTeams = favTeams.filter((t): t is string => t !== null);
-  const [teamIdx, setTeamIdx] = useState(0);
-  const [teamPhase, setTeamPhase] = useState<"visible" | "exiting" | "entering">("visible");
-
-  useEffect(() => {
-    if (activeTeams.length <= 1) return;
-    const id = setInterval(() => {
-      // 1. Fade out to the right
-      setTeamPhase("exiting");
-      setTimeout(() => {
-        // 2. Swap name + instantly reposition to the left (no transition)
-        setTeamIdx((i) => (i + 1) % activeTeams.length);
-        setTeamPhase("entering");
-        // 3. One frame later: slide in from the left
-        setTimeout(() => setTeamPhase("visible"), 50);
-      }, 600);
-    }, 4000);
-    return () => clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTeams.length]);
-
-  const currentTeamId   = activeTeams[teamIdx % Math.max(1, activeTeams.length)] ?? null;
-  const currentTeamName = currentTeamId ? (CONSTRUCTORS.find((c) => c.id === currentTeamId)?.name ?? null) : null;
-  const currentTeamColor = currentTeamId ? (TEAM_COLORS[currentTeamId] ?? null) : null;
-
   const pageRaces = RACES.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   return (
@@ -856,36 +830,9 @@ export default function HomePage() {
             {weekendTheme.subtitle}
           </p>
         )}
-        {currentTeamName && currentTeamColor ? (
-          <div className="flex flex-col mt-5" style={{ gap: "1px" }}>
-            <span className="inline-block h-px w-8 rounded-full mb-2" style={{ backgroundColor: currentTeamColor }} />
-            <span style={{ fontSize: "10px", fontWeight: 600, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--muted)" }}>
-              Let&apos;s go
-            </span>
-            <span
-              style={{
-                fontSize: "28px",
-                fontWeight: 700,
-                color: currentTeamColor,
-                display: "block",
-                lineHeight: 1.1,
-                opacity:   teamPhase === "visible" ? 1 : 0,
-                transform: teamPhase === "visible"  ? "translateX(0px)"
-                         : teamPhase === "exiting"  ? "translateX(10px)"
-                         : "translateX(-10px)",
-                transition: teamPhase === "entering"
-                  ? "none"
-                  : "opacity 0.6s ease, transform 0.6s ease",
-              }}
-            >
-              {currentTeamName}
-            </span>
-          </div>
-        ) : (
-          <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
-            Pick your races. Back the grid.
-          </p>
-        )}
+        <p className="text-base font-bold mt-3" style={{ color: "oklch(0.82 0.14 85)" }}>
+          🏆 All hail Sarah Light, 2026 World Champion of F1 Predictions!
+        </p>
         {birthdayActive && <BirthdayBanner />}
       </header>
 

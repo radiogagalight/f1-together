@@ -6,7 +6,7 @@ import { getDb } from "@/lib/firebase/db";
 import { collection, getDocs } from "firebase/firestore";
 import { useAuth } from "@/components/AuthProvider";
 import { buildLeaderboard, getPickResultStatus, PICK_POINTS } from "@/lib/scoring";
-import { RACES, DRIVERS } from "@/lib/data";
+import { RACES, DRIVERS, SEASON_ANSWERS } from "@/lib/data";
 import { TEAM_COLORS, hexToRgb } from "@/lib/teamColors";
 import type { RaceResult, RacePrediction, LeaderboardEntry, ScoreBreakdown, SeasonPredictions } from "@/lib/types";
 
@@ -34,8 +34,8 @@ const SEASON_ROWS: { key: keyof SeasonPredictions; label: string; type: "driver"
   { key: "mostWins",            label: "Most Race Wins",    type: "driver"      },
   { key: "mostPoles",           label: "Most Poles",        type: "driver"      },
   { key: "mostPodiums",         label: "Most Podiums",      type: "driver"      },
-  { key: "mostDnfsDriver",      label: "First DNF Driver",  type: "driver"      },
-  { key: "mostDnfsConstructor", label: "First DNF Constr.", type: "constructor" },
+  { key: "mostDnfsDriver",      label: "Most DNFs Driver",  type: "driver"      },
+  { key: "mostDnfsConstructor", label: "Most DNFs Constr.", type: "constructor" },
 ];
 
 function sumBreakdown(b: ScoreBreakdown): number {
@@ -826,6 +826,10 @@ export default function StandingsPage() {
                               style={{ color: "var(--muted)", backgroundColor: "#181820" }}>
                               Category
                             </th>
+                            <th className="py-3 px-3 font-bold text-[11px] uppercase tracking-widest whitespace-nowrap text-center"
+                              style={{ color: "rgba(255,255,255,0.45)" }}>
+                              Result
+                            </th>
                             {leaderboard.map((entry) => {
                               const accent = entry.favTeam1 ? TEAM_COLORS[entry.favTeam1] ?? "#888888" : "#888888";
                               const isMe = entry.userId === currentUserId;
@@ -839,6 +843,10 @@ export default function StandingsPage() {
                               <td className="py-2 pl-4 pr-3 whitespace-nowrap sticky left-0 z-10 font-semibold text-[11px]"
                                 style={{ color: "var(--muted)", backgroundColor: STICKY_BG }}>
                                 {label}
+                              </td>
+                              <td className="py-2 px-3 text-center whitespace-nowrap font-bold text-[11px]"
+                                style={{ color: (type === "driver" ? driverTeamColor(SEASON_ANSWERS[key]) : constructorColor(SEASON_ANSWERS[key])) ?? "var(--foreground)" }}>
+                                {type === "driver" ? driverLastName(SEASON_ANSWERS[key]) : constructorName(SEASON_ANSWERS[key])}
                               </td>
                               {leaderboard.map((entry) => {
                                 const accent = entry.favTeam1 ? TEAM_COLORS[entry.favTeam1] ?? "#888888" : "#888888";
@@ -854,12 +862,23 @@ export default function StandingsPage() {
                                   displayVal = val ? constructorName(val) : null;
                                   displayColor = constructorColor(val) ?? "var(--foreground)";
                                 }
+                                const isCorrect = val === SEASON_ANSWERS[key];
+                                const indicatorColor = !val ? null : isCorrect ? "#22c55e" : "#ef4444";
+                                const meBg = isMe ? `rgba(${hexToRgb(accent)},0.04)` : undefined;
+                                const cellBg = !val ? meBg : isCorrect ? "rgba(34,197,94,0.08)" : "rgba(239,68,68,0.07)";
                                 return (
                                   <td key={entry.userId} className="py-2 px-3 text-center whitespace-nowrap text-[11px]"
-                                    style={{ backgroundColor: isMe ? `rgba(${hexToRgb(accent)},0.04)` : undefined }}>
-                                    <span style={{ color: displayVal ? displayColor : "rgba(255,255,255,0.18)", fontWeight: displayVal ? 700 : 400 }}>
-                                      {displayVal ?? "—"}
-                                    </span>
+                                    style={{ backgroundColor: cellBg }}>
+                                    <div className="flex flex-col items-center gap-0.5">
+                                      {indicatorColor && (
+                                        <span style={{ color: indicatorColor, fontSize: "9px", lineHeight: 1, fontWeight: 800 }}>
+                                          {isCorrect ? "✓" : "✗"}
+                                        </span>
+                                      )}
+                                      <span style={{ color: displayVal ? (indicatorColor ?? displayColor) : "rgba(255,255,255,0.18)", fontWeight: displayVal ? 700 : 400 }}>
+                                        {displayVal ?? "—"}
+                                      </span>
+                                    </div>
                                   </td>
                                 );
                               })}

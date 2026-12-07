@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Category, SeasonPredictions, Driver, Constructor } from "@/lib/types";
-import { DRIVERS, CONSTRUCTORS } from "@/lib/data";
+import { DRIVERS, CONSTRUCTORS, SEASON_ANSWERS } from "@/lib/data";
 import { TEAM_COLORS } from "@/lib/teamColors";
 
 interface Props {
@@ -55,6 +55,8 @@ export default function CategoryCard({ category, value, isSaved, disabled, onPre
   const displayLabel = getLabel(category, value);
   const hasPick = value !== null;
   const pickColor = getPickColor(category, value);
+  const isCorrect = value === SEASON_ANSWERS[category.key];
+  const resultColor = !hasPick ? null : isCorrect ? "#22c55e" : "#ef4444";
 
   return (
     <div
@@ -63,8 +65,8 @@ export default function CategoryCard({ category, value, isSaved, disabled, onPre
         backgroundColor: "rgb(12, 8, 10)",
         backgroundImage: CARBON_BG,
         border: "1px solid rgba(225,6,0,0.2)",
-        borderLeft: hasPick && pickColor
-          ? `3px solid ${pickColor}`
+        borderLeft: resultColor
+          ? `3px solid ${resultColor}`
           : "2px solid rgba(225,6,0,0.45)",
       }}
     >
@@ -72,7 +74,7 @@ export default function CategoryCard({ category, value, isSaved, disabled, onPre
       <button
         onClick={() => { if (!disabled) setOpen((o) => !o); }}
         className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors active:bg-surface-hover"
-        style={{ minHeight: "60px", opacity: disabled ? 0.6 : 1, cursor: disabled ? "default" : "pointer" }}
+        style={{ minHeight: "60px", opacity: disabled && !resultColor ? 0.6 : 1, cursor: disabled ? "default" : "pointer" }}
         aria-expanded={open}
       >
         <div className="flex flex-col gap-0.5 min-w-0">
@@ -95,12 +97,18 @@ export default function CategoryCard({ category, value, isSaved, disabled, onPre
             {isSaved ? "Saved ✓" : displayLabel}
           </span>
         </div>
-        <span
-          className="shrink-0 text-lg transition-transform duration-200"
-          style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", color: "var(--muted)" }}
-        >
-          ▾
-        </span>
+        {resultColor ? (
+          <span className="shrink-0 text-xs font-black" style={{ color: resultColor }}>
+            {isCorrect ? "✓ Correct" : "✗"}
+          </span>
+        ) : (
+          <span
+            className="shrink-0 text-lg transition-transform duration-200"
+            style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)", color: "var(--muted)" }}
+          >
+            ▾
+          </span>
+        )}
       </button>
 
       {/* Picker list */}
