@@ -13,6 +13,7 @@ export const SEASON_2027_OPENER = {
 };
 
 const GOLD = "oklch(0.82 0.14 85)";
+const GOLD_BRIGHT = "oklch(0.92 0.15 90)";
 const CONFETTI_COLORS = ["#e10600", "#ffffff", GOLD, "#c0c0c0"] as const;
 
 /** Deterministic pseudo-random so every piece is stable across renders */
@@ -161,11 +162,12 @@ export default function SeasonWrapOverlay() {
               <span
                 className="block text-4xl md:text-5xl"
                 style={{
-                  background: `linear-gradient(100deg, #fff 20%, ${GOLD} 40%, #fff 60%)`,
-                  backgroundSize: "200% auto",
+                  background: `linear-gradient(100deg, #ffffff 0%, #ffffff 42%, ${GOLD_BRIGHT} 50%, #ffffff 58%, #ffffff 100%)`,
+                  backgroundSize: "220% auto",
                   WebkitBackgroundClip: "text",
                   backgroundClip: "text",
                   WebkitTextFillColor: "transparent",
+                  filter: "drop-shadow(0 2px 10px rgba(0,0,0,0.95)) drop-shadow(0 0 2px rgba(0,0,0,0.8))",
                   animation: "wrap-shine 5s linear infinite",
                 }}
               >
