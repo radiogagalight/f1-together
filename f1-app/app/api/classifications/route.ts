@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUid } from "@/lib/server/session";
 import { isAdminUid } from "@/lib/server/isAdmin";
-import { RACES } from "@/lib/data";
-import { fetchRoundClassifications } from "@/lib/openf1";
 import {
   adminLoadAllClassifications,
   adminSaveClassification,
@@ -19,52 +17,6 @@ export async function GET(req: Request) {
   } catch (e) {
     console.error("[classifications GET]", e);
     return NextResponse.json({ error: "Failed to load" }, { status: 500 });
-  }
-}
-
-/** Sync classification(s) for a round from OpenF1. Body: { round: number } */
-export async function POST(req: Request) {
-  const uid = await getSessionUid(req);
-  if (!uid || !(await isAdminUid(uid))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  let body: { round?: number };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const round = body.round;
-  if (typeof round !== "number" || !Number.isFinite(round)) {
-    return NextResponse.json({ error: "round required" }, { status: 400 });
-  }
-
-  const race = RACES.find((r) => r.r === round);
-  if (!race) {
-    return NextResponse.json({ error: "Unknown round" }, { status: 404 });
-  }
-
-  try {
-    const fetched = await fetchRoundClassifications(round, race.sprint);
-    if (fetched.length === 0) {
-      return NextResponse.json(
-        { error: "OpenF1 returned no classification data for this round" },
-        { status: 404 }
-      );
-    }
-
-    const saved: RaceClassification[] = [];
-    for (const clas of fetched) {
-      await adminSaveClassification(clas, false);
-      saved.push(clas);
-    }
-
-    return NextResponse.json({ classifications: saved });
-  } catch (e) {
-    console.error("[classifications POST]", e);
-    return NextResponse.json({ error: "Sync failed" }, { status: 500 });
   }
 }
 

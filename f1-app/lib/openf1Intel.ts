@@ -1,5 +1,14 @@
 import { DRIVERS } from "./data";
-import { fullNameToSlug } from "./openf1";
+
+/** Normalize a driver's full name to a slug (e.g. "Max Verstappen" -> "max-verstappen"). */
+function fullNameToSlug(fullName: string): string {
+  return fullName
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, "-");
+}
 
 // ─── Circuit keyword map (mirrors openf1.ts — avoids coupling) ─────────────────
 

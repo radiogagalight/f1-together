@@ -16,9 +16,7 @@ import {
   classificationFromRaceResult,
   sprintClassificationFromRaceResult,
 } from "@/lib/f1Points";
-import { apiFetch } from "@/lib/api/fetch";
 import type {
-  RaceClassification,
   RaceResult,
   RaceWildcard,
   WildcardQuestionType,
@@ -147,7 +145,6 @@ export default function AdminResultsPage() {
   }, [isAdmin]);
   const [result, setResult] = useState<Partial<RaceResult>>({});
   const [saving, setSaving] = useState(false);
-  const [syncing, setSyncing] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [classificationSummary, setClassificationSummary] = useState<string | null>(null);
 
@@ -286,7 +283,7 @@ export default function AdminResultsPage() {
     const db = getDb();
     const existingRace = await loadClassification(saved.round, "race", db);
     const derived = classificationFromRaceResult(saved);
-    // Never replace a fuller OpenF1 grid with prediction top-6
+    // Never replace a fuller existing grid with prediction top-6
     if (
       derived &&
       (!existingRace ||
@@ -335,48 +332,6 @@ export default function AdminResultsPage() {
       setStatusMsg("Save failed. Try again.");
     }
     setSaving(false);
-  }
-
-  async function handleSyncClassification() {
-    setSyncing(true);
-    setStatusMsg(null);
-    try {
-      debugLog("pre-fix", "H5", "app/admin/results/page.tsx:318", "sync classification request starting", {
-        round: selectedRound,
-      });
-      const res = await apiFetch("/api/classifications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ round: selectedRound }),
-      });
-      const json = (await res.json()) as {
-        error?: string;
-        classifications?: RaceClassification[];
-      };
-      if (!res.ok) {
-        debugLog("pre-fix", "H5", "app/admin/results/page.tsx:329", "sync classification request failed", {
-          round: selectedRound,
-          status: res.status,
-          error: json.error ?? "unknown",
-        });
-        setStatusMsg(json.error ?? "OpenF1 sync failed.");
-      } else {
-        const n = json.classifications?.length ?? 0;
-        debugLog("pre-fix", "H5", "app/admin/results/page.tsx:336", "sync classification request completed", {
-          round: selectedRound,
-          classifications: n,
-        });
-        setStatusMsg(
-          n > 0
-            ? `Synced ${n} classification${n === 1 ? "" : "s"} from OpenF1.`
-            : "OpenF1 returned no data."
-        );
-        await loadClassificationMeta(selectedRound);
-      }
-    } catch {
-      setStatusMsg("OpenF1 sync failed.");
-    }
-    setSyncing(false);
   }
 
   return (
@@ -889,22 +844,9 @@ export default function AdminResultsPage() {
           {classificationSummary ?? "…"}
         </p>
         <p className="text-[11px] mb-3 leading-relaxed" style={{ color: "var(--muted)" }}>
-          Saving prediction slots also seeds a partial grid for Results. Sync from OpenF1 for the
-          full finishing order and accurate championship points.
+          Saving prediction slots also seeds a partial grid for Results. Enter the full finishing
+          order manually for accurate championship points.
         </p>
-        <button
-          type="button"
-          onClick={() => void handleSyncClassification()}
-          disabled={syncing}
-          className="w-full py-2.5 text-sm font-semibold rounded-xl mb-2"
-          style={{
-            backgroundColor: syncing ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.1)",
-            color: "var(--foreground)",
-            border: "1px solid rgba(255,255,255,0.14)",
-          }}
-        >
-          {syncing ? "Syncing from OpenF1…" : "Sync classification from OpenF1"}
-        </button>
       </section>
 
       {/* Actions */}
