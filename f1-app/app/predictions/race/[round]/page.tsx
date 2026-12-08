@@ -4,7 +4,7 @@ import { use, useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { RACES, DRIVERS, CONSTRUCTORS, formatRaceDate, flagToCC } from "@/lib/data";
+import { ACTIVE_SEASON, RACES, DRIVERS, CONSTRUCTORS, formatRaceDate, flagToCC } from "@/lib/data";
 import { RACE_FACTS } from "@/lib/raceFacts";
 import type { RaceFact, RaceSession } from "@/lib/raceFacts";
 import { useRacePrediction } from "@/hooks/useRacePrediction";
@@ -19,6 +19,10 @@ import {
   deleteWildcardPick,
 } from "@/lib/wildcardStorage";
 import { getDb } from "@/lib/firebase/db";
+import { UnlockNotice } from "@/components/UnlockNotice";
+import { useNow } from "@/hooks/useNow";
+import { useUnlocks } from "@/hooks/useUnlocks";
+import { isSessionLocked, sessionStartMs, type SessionKey } from "@/lib/unlocks";
 
 function driverLastName(id: string | null): string {
   if (!id) return "—";
@@ -304,17 +308,13 @@ export default function RaceDetailPage({
   const { user, authReady, timezoneName } = useAuth();
   const { predictions, setPrediction, toggleBoost, savedField, loading } = useRacePrediction(user?.uid, round);
 
-  const [now, setNow] = useState(Date.now());
+  const now = useNow();
+  const { unlocks } = useUnlocks(ACTIVE_SEASON);
   const [openInfo, setOpenInfo] = useState<string | null>(null);
   const [result, setResult] = useState<RaceResult | null>(null);
   const [wildcards, setWildcards] = useState<RaceWildcard[]>([]);
   const [wildcardPredictions, setWildcardPredictions] = useState<WildcardPrediction[]>([]);
   const [wcSavedId, setWcSavedId] = useState<string | null>(null);
-
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 5_000);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(() => {
     const db = getDb();
@@ -360,18 +360,12 @@ export default function RaceDetailPage({
     );
   }
 
-  const isQualUnlockOverride = !!race.qualUnlockUntilUtc && new Date(race.qualUnlockUntilUtc).getTime() > now;
-  const isQualLocked    = new Date(race.qualifyingUtc).getTime() < now && !isQualUnlockOverride;
-  const isRaceUnlockOverride = !!race.raceUnlockUntilUtc && new Date(race.raceUnlockUntilUtc).getTime() > now;
-  const isRaceLocked    = new Date(race.startUtc).getTime() < now && !isRaceUnlockOverride;
-  const isSprintQualUnlockOverride = !!race.sprintQualUnlockUntilUtc && new Date(race.sprintQualUnlockUntilUtc).getTime() > now;
-  const isSprintQualLocked = race.sprintQualifyingUtc
-    ? new Date(race.sprintQualifyingUtc).getTime() < now && !isSprintQualUnlockOverride
-    : false;
-  const isSprintUnlockOverride = !!race.sprintUnlockUntilUtc && new Date(race.sprintUnlockUntilUtc).getTime() > now;
-  const isSprintLocked = race.sprintStartUtc
-    ? new Date(race.sprintStartUtc).getTime() < now && !isSprintUnlockOverride
-    : false;
+  const isQualLocked       = isSessionLocked(race, "qual", unlocks, now);
+  const isRaceLocked       = isSessionLocked(race, "race", unlocks, now);
+  const isSprintQualLocked = isSessionLocked(race, "sprintQual", unlocks, now);
+  const isSprintLocked     = isSessionLocked(race, "sprint", unlocks, now);
+  const isAllLocked = isQualLocked && isRaceLocked && (!race.sprint || (isSprintQualLocked && isSprintLocked));
+  const hasStarted = (session: SessionKey) => (sessionStartMs(race, session) ?? Infinity) < now;
   const raceData = RACE_FACTS[round];
   const heroImage = raceData?.heroImage;
   const trackImage = raceData?.trackImage;
@@ -503,7 +497,7 @@ export default function RaceDetailPage({
                   Sprint
                 </span>
               )}
-              {isRaceLocked && (
+              {isAllLocked && (
                 <span
                   className="text-[9px] px-1.5 py-px rounded font-bold uppercase tracking-wider"
                   style={{
@@ -551,7 +545,7 @@ export default function RaceDetailPage({
                 Sprint
               </span>
             )}
-            {isRaceLocked && (
+            {isAllLocked && (
               <span
                 className="text-[9px] px-1.5 py-px rounded font-bold uppercase tracking-wider"
                 style={{ backgroundColor: "rgba(255,255,255,0.06)", color: "var(--muted)", border: "1px solid var(--border)" }}
@@ -663,7 +657,9 @@ export default function RaceDetailPage({
         {/* Track fact card */}
         {raceData?.facts && <FactCard facts={raceData.facts} />}
 
-        {race.sprint && isSprintQualLocked && !isSprintLocked && (
+        <UnlockNotice race={race} unlocks={unlocks} timezoneName={timezoneName} now={now} />
+
+        {race.sprint && isSprintQualLocked && !isSprintLocked && !hasStarted("sprint") && (
           <div
             className="mb-6 rounded-xl px-4 py-3 text-sm"
             style={{ backgroundColor: "rgba(255,200,0,0.04)", border: "1px solid rgba(255,200,0,0.25)", color: "var(--muted)" }}
@@ -671,7 +667,7 @@ export default function RaceDetailPage({
             🔒 Sprint Qualifying predictions are locked. Sprint Race predictions lock at the sprint lights out.
           </div>
         )}
-        {race.sprint && isSprintLocked && !isQualLocked && (
+        {race.sprint && isSprintLocked && !isQualLocked && !isRaceLocked && (
           <div
             className="mb-6 rounded-xl px-4 py-3 text-sm"
             style={{ backgroundColor: "rgba(255,200,0,0.04)", border: "1px solid rgba(255,200,0,0.25)", color: "var(--muted)" }}
@@ -679,7 +675,7 @@ export default function RaceDetailPage({
             🔒 Sprint predictions are locked. Qualifying and race predictions are still open.
           </div>
         )}
-        {isQualLocked && !isRaceLocked && (
+        {isQualLocked && !isRaceLocked && !hasStarted("race") && (
           <div
             className="mb-6 rounded-xl px-4 py-3 text-sm"
             style={{ backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", color: "var(--muted)" }}
@@ -692,7 +688,7 @@ export default function RaceDetailPage({
             className="mb-6 rounded-xl px-4 py-3 text-sm"
             style={{ backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid var(--border)", color: "var(--muted)" }}
           >
-            🔒 All predictions for this race are locked.
+            🔒 {isAllLocked ? "All predictions for this race are locked." : "Race predictions are locked."}
           </div>
         )}
 

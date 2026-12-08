@@ -40,21 +40,13 @@ export interface Race {
   startUtc: string;
   /** Approximate UTC qualifying start time. Locks qualifying predictions (Pole/P2/P3). */
   qualifyingUtc: string;
-  /** Temporary admin override: qualifying predictions stay editable until this UTC time. */
-  qualUnlockUntilUtc?: string;
-  /** Temporary admin override: race predictions stay editable until this UTC time. */
-  raceUnlockUntilUtc?: string;
   /** UTC start of FP1 — enables the race weekend countdown card when present. */
   weekendStartUtc?: string;
   sprint: boolean;
   /** Sprint weekends only: UTC start of Sprint Qualifying. Locks sprint predictions. */
   sprintQualifyingUtc?: string;
-  /** Temporary admin override: sprint qualifying predictions stay editable until this UTC time. */
-  sprintQualUnlockUntilUtc?: string;
   /** Sprint weekends only: UTC start of the Sprint Race. */
   sprintStartUtc?: string;
-  /** Temporary admin override: sprint race predictions stay editable until this UTC time. */
-  sprintUnlockUntilUtc?: string;
 }
 
 export interface SeasonConfig {
@@ -129,15 +121,15 @@ const RACES_2026: Race[] = [
   { r: 12, name: "Dutch Grand Prix",                circuit: "Circuit Zandvoort",               flag: "🇳🇱", date: "2026-08-23", startUtc: "2026-08-23T13:00:00Z", qualifyingUtc: "2026-08-22T14:00:00Z", weekendStartUtc: "2026-08-21T10:30:00Z", sprint: true,  sprintQualifyingUtc: "2026-08-21T14:30:00Z", sprintStartUtc: "2026-08-22T09:00:00Z" },
   { r: 13, name: "Italian Grand Prix",              circuit: "Autodromo Nazionale Monza",       flag: "🇮🇹", date: "2026-09-06", startUtc: "2026-09-06T13:00:00Z", qualifyingUtc: "2026-09-05T14:00:00Z", weekendStartUtc: "2026-09-04T10:30:00Z", sprint: false },
   { r: 14, name: "Spanish Grand Prix",              circuit: "Madring, Madrid",                 flag: "🇪🇸", date: "2026-09-13", startUtc: "2026-09-13T13:00:00Z", qualifyingUtc: "2026-09-12T14:00:00Z", weekendStartUtc: "2026-09-11T11:30:00Z", sprint: false },
-  { r: 15, name: "Azerbaijan Grand Prix",           circuit: "Baku City Circuit",               flag: "🇦🇿", date: "2026-09-26", startUtc: "2026-09-26T11:00:00Z", qualifyingUtc: "2026-09-25T12:00:00Z", raceUnlockUntilUtc: "2026-09-26T15:19:00Z", weekendStartUtc: "2026-09-24T08:30:00Z", sprint: false },
-  { r: 16, name: "Bahrain Grand Prix",              circuit: "Sepang International Circuit",    flag: "🇲🇾", date: "2026-10-04", startUtc: "2026-10-04T07:00:00Z", qualifyingUtc: "2026-10-03T08:00:00Z", raceUnlockUntilUtc: "2026-10-04T16:11:00Z", weekendStartUtc: "2026-10-02T04:30:00Z", sprint: false },
-  { r: 17, name: "Singapore Grand Prix",            circuit: "Marina Bay Street Circuit",       flag: "🇸🇬", date: "2026-10-11", startUtc: "2026-10-11T12:00:00Z", qualifyingUtc: "2026-10-10T13:00:00Z", qualUnlockUntilUtc: "2026-10-10T15:48:00Z", weekendStartUtc: "2026-10-09T08:30:00Z", sprint: true,  sprintQualifyingUtc: "2026-10-09T13:00:00Z", sprintStartUtc: "2026-10-10T08:00:00Z" },
-  { r: 18, name: "United States Grand Prix",        circuit: "Circuit of the Americas",         flag: "🇺🇸", date: "2026-10-25", startUtc: "2026-10-25T20:00:00Z", qualifyingUtc: "2026-10-24T21:00:00Z", qualUnlockUntilUtc: "2026-10-25T22:08:00Z", raceUnlockUntilUtc: "2026-10-25T22:08:00Z", weekendStartUtc: "2026-10-23T17:30:00Z", sprint: false },
+  { r: 15, name: "Azerbaijan Grand Prix",           circuit: "Baku City Circuit",               flag: "🇦🇿", date: "2026-09-26", startUtc: "2026-09-26T11:00:00Z", qualifyingUtc: "2026-09-25T12:00:00Z", weekendStartUtc: "2026-09-24T08:30:00Z", sprint: false },
+  { r: 16, name: "Bahrain Grand Prix",              circuit: "Sepang International Circuit",    flag: "🇲🇾", date: "2026-10-04", startUtc: "2026-10-04T07:00:00Z", qualifyingUtc: "2026-10-03T08:00:00Z", weekendStartUtc: "2026-10-02T04:30:00Z", sprint: false },
+  { r: 17, name: "Singapore Grand Prix",            circuit: "Marina Bay Street Circuit",       flag: "🇸🇬", date: "2026-10-11", startUtc: "2026-10-11T12:00:00Z", qualifyingUtc: "2026-10-10T13:00:00Z", weekendStartUtc: "2026-10-09T08:30:00Z", sprint: true,  sprintQualifyingUtc: "2026-10-09T13:00:00Z", sprintStartUtc: "2026-10-10T08:00:00Z" },
+  { r: 18, name: "United States Grand Prix",        circuit: "Circuit of the Americas",         flag: "🇺🇸", date: "2026-10-25", startUtc: "2026-10-25T20:00:00Z", qualifyingUtc: "2026-10-24T21:00:00Z", weekendStartUtc: "2026-10-23T17:30:00Z", sprint: false },
   { r: 19, name: "Mexico City Grand Prix",          circuit: "Autódromo Hermanos Rodríguez",    flag: "🇲🇽", date: "2026-11-01", startUtc: "2026-11-01T20:00:00Z", qualifyingUtc: "2026-10-31T21:00:00Z", weekendStartUtc: "2026-10-30T18:30:00Z", sprint: false },
   { r: 20, name: "Brazilian Grand Prix",            circuit: "Autódromo José Carlos Pace",      flag: "🇧🇷", date: "2026-11-08", startUtc: "2026-11-08T17:00:00Z", qualifyingUtc: "2026-11-07T18:00:00Z", weekendStartUtc: "2026-11-06T15:30:00Z", sprint: false },
   { r: 21, name: "Las Vegas Grand Prix",            circuit: "Las Vegas Strip Circuit",         flag: "🇺🇸", date: "2026-11-21", startUtc: "2026-11-22T04:00:00Z", qualifyingUtc: "2026-11-21T04:00:00Z", weekendStartUtc: "2026-11-20T00:30:00Z", sprint: false },
-  { r: 22, name: "Qatar Grand Prix",                circuit: "Lusail International Circuit",    flag: "🇶🇦", date: "2026-11-29", startUtc: "2026-11-29T16:00:00Z", qualifyingUtc: "2026-11-28T18:00:00Z", raceUnlockUntilUtc: "2026-11-30T16:43:20Z", weekendStartUtc: "2026-11-27T13:30:00Z", sprint: false },
-  { r: 23, name: "Abu Dhabi Grand Prix",            circuit: "Yas Marina Circuit",              flag: "🇦🇪", date: "2026-12-06", startUtc: "2026-12-06T13:00:00Z", qualifyingUtc: "2026-12-05T14:00:00Z", qualUnlockUntilUtc: "2026-12-05T18:43:17Z", weekendStartUtc: "2026-12-04T09:30:00Z", sprint: false },
+  { r: 22, name: "Qatar Grand Prix",                circuit: "Lusail International Circuit",    flag: "🇶🇦", date: "2026-11-29", startUtc: "2026-11-29T16:00:00Z", qualifyingUtc: "2026-11-28T18:00:00Z", weekendStartUtc: "2026-11-27T13:30:00Z", sprint: false },
+  { r: 23, name: "Abu Dhabi Grand Prix",            circuit: "Yas Marina Circuit",              flag: "🇦🇪", date: "2026-12-06", startUtc: "2026-12-06T13:00:00Z", qualifyingUtc: "2026-12-05T14:00:00Z", weekendStartUtc: "2026-12-04T09:30:00Z", sprint: false },
 ];
 
 const CATEGORIES_2026: Category[] = [
@@ -172,8 +164,8 @@ const SEASON_ANSWERS_2026: Record<keyof SeasonPredictions, string | null> = {
 // ⚠️ Session UTC times (startUtc / qualifyingUtc / weekendStartUtc and the
 // sprint times) are ESTIMATES based on each circuit's historical slot, pending
 // F1's official 2027 timetable. Dates, rounds and sprint flags are confirmed.
-// Update the times (and add qual/raceUnlock overrides as needed) once the
-// official session schedule is published.
+// Update the times once the official session schedule is published. To reopen
+// predictions after they lock, use Settings → Admin → Unlock Predictions.
 // ═══════════════════════════════════════════════════════════════════════════
 
 const DRIVERS_2027: Driver[] = [

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { getDisplaySeason, getSeasonConfig } from "@/lib/data";
 import { useSeasonResults } from "@/hooks/useSeasonResults";
+import { useUnlocks } from "@/hooks/useUnlocks";
+import { UnlockedBadge } from "@/components/UnlockNotice";
 import {
   ResultsEmptyState,
   ResultsSkeleton,
@@ -11,7 +13,9 @@ import {
 
 export default function ResultsRacesPage() {
   const { data, loading, error, reload } = useSeasonResults();
-  const RACES = getSeasonConfig(getDisplaySeason()).races;
+  const displaySeason = getDisplaySeason();
+  const RACES = getSeasonConfig(displaySeason).races;
+  const { unlocks } = useUnlocks(displaySeason);
 
   const classByRound = new Map<number, { race?: boolean; sprint?: boolean; incomplete: boolean }>();
   if (data) {
@@ -91,6 +95,7 @@ export default function ResultsRacesPage() {
                   </p>
                 </div>
                 <div className="shrink-0 flex items-center gap-2">
+                  {unlocks.some((u) => u.round === race.r) && <UnlockedBadge />}
                   {meta?.incomplete && (
                     <span
                       className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"

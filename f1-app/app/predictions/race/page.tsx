@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { RACES, formatRaceDate, flagToCC } from "@/lib/data";
+import { UnlockedBadge } from "@/components/UnlockNotice";
+import { useUnlocks } from "@/hooks/useUnlocks";
+import { ACTIVE_SEASON, RACES, formatRaceDate, flagToCC } from "@/lib/data";
 
 export default function RacePredictionsPage() {
   const { timezoneName } = useAuth();
+  const { unlocks } = useUnlocks(ACTIVE_SEASON);
   const now = Date.now();
   const nextIdx = Math.max(0, RACES.findIndex((r) => new Date(r.date + "T14:00:00Z").getTime() > now));
 
@@ -23,6 +26,7 @@ export default function RacePredictionsPage() {
           const isPast = new Date(race.date + "T14:00:00Z").getTime() < now;
           const isNext = race.r === RACES[nextIdx].r;
           const isLast = i === RACES.length - 1;
+          const wasUnlocked = unlocks.some((u) => u.round === race.r);
 
           return (
             <Link
@@ -33,7 +37,7 @@ export default function RacePredictionsPage() {
                 borderBottom: isLast ? "none" : "1px solid var(--border)",
                 borderLeft: isNext ? "2px solid var(--f1-red)" : "2px solid transparent",
                 backgroundColor: isNext ? "rgba(225,6,0,0.06)" : "transparent",
-                opacity: isPast ? 0.45 : 1,
+                opacity: isPast && !wasUnlocked ? 0.45 : 1,
               }}
             >
               <span className="font-mono text-xs shrink-0" style={{ color: "var(--muted)", minWidth: "26px" }}>
@@ -66,6 +70,7 @@ export default function RacePredictionsPage() {
                   {isPast && (
                     <span className="text-[10px]" style={{ color: "var(--muted)" }}>🔒</span>
                   )}
+                  {wasUnlocked && <UnlockedBadge />}
                 </div>
               </div>
               <span style={{ color: "var(--muted)", fontSize: "12px" }}>›</span>

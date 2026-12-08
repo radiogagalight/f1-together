@@ -41,6 +41,34 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Append-only log of admin unlocks, readable by every player. An admin can
+    // add a record and lock it again early; nobody can rewrite or delete one.
+    match /race_unlocks/{docId} {
+      allow read: if signedIn();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'season', 'round', 'session', 'duration_minutes', 'reason',
+          'opened_by', 'opened_at', 'closed_at'
+        ])
+        && request.resource.data.season is int
+        && request.resource.data.round is int
+        && request.resource.data.session in ['sprintQual', 'sprint', 'qual', 'race']
+        && request.resource.data.duration_minutes is int
+        && request.resource.data.duration_minutes > 0
+        && request.resource.data.duration_minutes <= 10080
+        && (request.resource.data.reason == null
+          || (request.resource.data.reason is string
+            && request.resource.data.reason.size() <= 200))
+        && request.resource.data.opened_by == request.auth.uid
+        && request.resource.data.opened_at == request.time
+        && request.resource.data.closed_at == null;
+      allow update: if isAdmin()
+        && resource.data.closed_at == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed_at'])
+        && request.resource.data.closed_at == request.time;
+      allow delete: if false;
+    }
+
     match /race_picks/{docId} {
       allow read: if signedIn();
       allow create, update: if signedIn()

@@ -7,6 +7,9 @@ import { useAuth } from "@/components/AuthProvider";
 import { getDb } from "@/lib/firebase/db";
 import { loadRacePick } from "@/lib/raceStorage";
 import { useSeasonResults } from "@/hooks/useSeasonResults";
+import { useNow } from "@/hooks/useNow";
+import { useUnlocks } from "@/hooks/useUnlocks";
+import { UnlockNotice } from "@/components/UnlockNotice";
 import {
   ResultsSkeleton,
   SectionHeader,
@@ -160,11 +163,13 @@ function ClassificationList({
 export default function ResultsRaceDetailPage() {
   const params = useParams();
   const round = parseInt(String(params.round), 10);
-  const { user } = useAuth();
+  const { user, timezoneName } = useAuth();
+  const now = useNow();
   const { data, loading, error, reload } = useSeasonResults();
   const [pick, setPick] = useState<RacePrediction | null>(null);
 
   const displaySeason = getDisplaySeason();
+  const { unlocks } = useUnlocks(displaySeason);
   const race = getSeasonConfig(displaySeason).races.find((r) => r.r === round);
 
   useEffect(() => {
@@ -208,6 +213,8 @@ export default function ResultsRaceDetailPage() {
           {race.sprint ? " · Sprint weekend" : ""}
         </p>
       </div>
+
+      <UnlockNotice race={race} unlocks={unlocks} timezoneName={timezoneName} now={now} />
 
       {loading && <ResultsSkeleton />}
 

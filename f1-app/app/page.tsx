@@ -13,6 +13,9 @@ import { getWeekendTheme } from "@/lib/weekendThemes";
 import { useBirthdayActive } from "@/lib/birthday";
 import { BirthdayBanner, BirthdayBadge } from "@/components/BirthdayCelebration";
 import SeasonWrapOverlay from "@/components/SeasonWrapOverlay";
+import { OpenUnlockBanner } from "@/components/UnlockNotice";
+import { useNow } from "@/hooks/useNow";
+import { useUnlocks } from "@/hooks/useUnlocks";
 import { getDb } from "@/lib/firebase/db";
 import { loadRaceResult } from "@/lib/resultsStorage";
 import { loadRacePick } from "@/lib/raceStorage";
@@ -722,6 +725,8 @@ export default function HomePage() {
   const nextRaceIdx = getNextRaceIndex();
   const weekendTheme = getWeekendTheme(RACES[nextRaceIdx]?.r ?? -1);
   const birthdayActive = useBirthdayActive();
+  const now = useNow();
+  const { unlocks } = useUnlocks(ACTIVE_SEASON);
   const atmosphereLines = weekendTheme ? weekendTheme.speedLines : SPEED_LINES;
   const [page, setPage] = useState(Math.floor(nextRaceIdx / PAGE_SIZE));
 
@@ -839,6 +844,7 @@ export default function HomePage() {
           🏆 All hail Sarah Light, 2026 World Champion of F1 Predictions!
         </p>
         {birthdayActive && <BirthdayBanner />}
+        <OpenUnlockBanner races={RACES} unlocks={unlocks} timezoneName={timezoneName} now={now} />
       </header>
 
       {/* ── Main content: hero + schedule ── */}

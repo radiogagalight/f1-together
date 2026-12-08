@@ -484,6 +484,18 @@ export default function SettingsPage() {
             >
               Manage Race Results →
             </Link>
+            <Link
+              href="/admin/unlocks"
+              className="block w-full mt-3 rounded-lg px-4 py-3 text-sm font-semibold text-center transition-colors active:opacity-80"
+              style={{
+                minHeight: "44px",
+                border: "1px solid #e10600",
+                color: "var(--foreground)",
+                lineHeight: "1.25rem",
+              }}
+            >
+              Unlock Predictions →
+            </Link>
           </div>
         </section>
       )}
