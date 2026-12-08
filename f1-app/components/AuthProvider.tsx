@@ -50,28 +50,6 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
-async function syncServerSession(user: User | null) {
-  try {
-    if (!user) {
-      await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
-      return;
-    }
-    // Force-refresh so the server always gets a live token (not a cached expired one).
-    const idToken = await user.getIdToken(true);
-    const res = await fetch("/api/auth/session", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
-    if (!res.ok) {
-      console.error("[auth] session sync failed", res.status, await res.text());
-    }
-  } catch (e) {
-    console.error("[auth] session sync", e);
-  }
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -159,7 +137,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubNotif = undefined;
       setUser(u);
       setAuthReady(true);
-      void syncServerSession(u);
       if (u?.uid) {
         void loadFavorites(u.uid);
         void fetchUnreadCount(u.uid);
@@ -189,7 +166,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     await firebaseSignOut(auth);
-    await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
     router.push("/auth/login");
   }
 

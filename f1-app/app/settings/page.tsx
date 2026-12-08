@@ -7,7 +7,6 @@ import { useAuth } from "@/components/AuthProvider";
 import { clearPredictions } from "@/lib/storage";
 import { getDb } from "@/lib/firebase/db";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { apiFetch } from "@/lib/api/fetch";
 import { CONSTRUCTORS, DRIVERS } from "@/lib/data";
 import { TEAM_COLORS, hexToRgb } from "@/lib/teamColors";
 import { checkIsAdminUser, collectUserEmails } from "@/lib/adminAccess";
@@ -19,29 +18,6 @@ const DRIVERS_BY_TEAM = CONSTRUCTORS.map((c) => ({
   team: c,
   drivers: DRIVERS.filter((d) => d.team === c.name),
 }));
-
-// Safari requires a Uint8Array for applicationServerKey; Chrome accepts a raw
-// string but that's non-standard, so convert for every browser.
-function urlBase64ToUint8Array(base64String: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const outputArray = new Uint8Array(rawData.length);
-  for (let i = 0; i < rawData.length; i++) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-async function subscribeToPush(): Promise<PushSubscription | null> {
-  const reg = await navigator.serviceWorker.ready;
-  const existing = await reg.pushManager.getSubscription();
-  if (existing) return existing;
-  return reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!) as BufferSource,
-  });
-}
 
 const TIMEZONES = [
   { value: "Pacific/Honolulu",              label: "Hawaii (UTC−10)" },
@@ -188,9 +164,6 @@ export default function SettingsPage() {
   const [tzName, setTzName] = useState(timezoneName);
   const [tzSaved, setTzSaved] = useState(false);
   const [tzError, setTzError] = useState<string | null>(null);
-  const [pushStatus, setPushStatus] = useState<"unsupported" | "denied" | "enabled" | "disabled">("disabled");
-  const [pushLoading, setPushLoading] = useState(false);
-  const [pushError, setPushError] = useState<string | null>(null);
   const router = useRouter();
   const db = getDb();
 
@@ -220,73 +193,6 @@ export default function SettingsPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, user?.email]);
-
-  // Check current push permission / subscription status
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) {
-      setPushStatus('unsupported');
-      return;
-    }
-    if (Notification.permission === 'denied') {
-      setPushStatus('denied');
-      return;
-    }
-    navigator.serviceWorker.ready.then((reg) =>
-      reg.pushManager.getSubscription().then((sub) => {
-        setPushStatus(sub ? 'enabled' : 'disabled');
-      })
-    );
-  }, []);
-
-  async function handleEnablePush() {
-    if (pushLoading) return;
-    setPushLoading(true);
-    setPushError(null);
-    try {
-      if (!user) throw new Error("Sign in to enable notifications");
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') {
-        setPushStatus(permission === 'denied' ? 'denied' : 'disabled');
-        return;
-      }
-      const sub = await subscribeToPush();
-      if (!sub) { setPushStatus('disabled'); return; }
-      const res = await apiFetch("/api/push/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(sub.toJSON()),
-      });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => "");
-        throw new Error(
-          res.status === 401
-            ? "Not signed in on the server — try signing out and back in"
-            : `Server error ${res.status}${detail ? `: ${detail}` : ""}`
-        );
-      }
-      setPushStatus('enabled');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setPushError(msg);
-      console.error('Push subscribe failed:', err);
-    } finally {
-      setPushLoading(false);
-    }
-  }
-
-  async function handleDisablePush() {
-    if (pushLoading) return;
-    setPushLoading(true);
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) await sub.unsubscribe();
-      await apiFetch("/api/push/subscribe", { method: "DELETE" });
-      setPushStatus('disabled');
-    } finally {
-      setPushLoading(false);
-    }
-  }
 
   async function handleTzChange(value: string) {
     setTzName(value);
@@ -553,91 +459,6 @@ export default function SettingsPage() {
           >
             Auto-detect from browser
           </button>
-        </div>
-      </section>
-
-      {/* Notifications */}
-      <section className="mb-6">
-        <h2 className="mb-3 text-xs font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-          Notifications
-        </h2>
-        <div
-          className="rounded-xl border p-4"
-          style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Push notifications
-              </p>
-              <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                Get reminded to lock in your predictions before each race weekend
-              </p>
-            </div>
-            <span
-              className="text-xs font-semibold ml-3 shrink-0"
-              style={{
-                color:
-                  pushStatus === 'enabled' ? '#22c55e' :
-                  pushStatus === 'denied' ? '#ef4444' :
-                  "var(--muted)",
-              }}
-            >
-              {pushStatus === 'enabled' ? 'Enabled' :
-               pushStatus === 'denied' ? 'Blocked' :
-               pushStatus === 'unsupported' ? 'Not supported' :
-               'Disabled'}
-            </span>
-          </div>
-
-          {pushStatus === 'unsupported' && (
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
-              Push notifications are not supported in this browser.
-            </p>
-          )}
-
-          {pushStatus === 'denied' && (
-            <p className="text-xs" style={{ color: "var(--muted)" }}>
-              Notifications are blocked. Enable them in your browser settings to continue.
-            </p>
-          )}
-
-          {pushStatus === 'disabled' && (
-            <button
-              onClick={handleEnablePush}
-              disabled={pushLoading}
-              className="w-full rounded-lg px-4 py-3 text-sm font-semibold transition-colors active:opacity-80"
-              style={{
-                minHeight: "44px",
-                backgroundColor: pushLoading ? "rgba(255,255,255,0.06)" : "var(--f1-red)",
-                color: "#fff",
-              }}
-            >
-              {pushLoading ? "Enabling…" : "Enable push notifications"}
-            </button>
-          )}
-
-          {pushError && (
-            <p className="text-xs mt-2" style={{ color: "#ef4444" }}>
-              Failed: {pushError}
-            </p>
-          )}
-
-          {pushStatus === 'enabled' && (
-            <button
-              onClick={handleDisablePush}
-              disabled={pushLoading}
-              className="w-full rounded-lg px-4 py-3 text-sm font-semibold transition-colors active:opacity-80 border"
-              style={{
-                minHeight: "44px",
-                borderColor: "var(--border)",
-                color: "var(--muted)",
-                backgroundColor: "transparent",
-              }}
-            >
-              {pushLoading ? "Disabling…" : "Disable notifications"}
-            </button>
-          )}
         </div>
       </section>
 
