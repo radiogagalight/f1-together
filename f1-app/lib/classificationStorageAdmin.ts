@@ -4,14 +4,14 @@ import type {
   ClassificationSession,
   RaceClassification,
 } from "./types";
-import { ACTIVE_SEASON, toSeasonYear, type SeasonYear } from "./data";
+import { ACTIVE_SEASON, seasonDocPrefix, toSeasonYear, type SeasonYear } from "./data";
 
 function classificationDocId(
   round: number,
   session: ClassificationSession,
   season: SeasonYear
 ): string {
-  return `${season}_${round}_${session}`;
+  return `${seasonDocPrefix(season)}${round}_${session}`;
 }
 
 function parseEntries(raw: unknown): ClassificationEntry[] {

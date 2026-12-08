@@ -1,10 +1,10 @@
 import type { Firestore } from "firebase/firestore";
 import { doc, getDoc, setDoc, collection, getDocs } from "firebase/firestore";
 import type { RaceResult } from "./types";
-import { ACTIVE_SEASON, toSeasonYear, type SeasonYear } from "./data";
+import { ACTIVE_SEASON, seasonDocPrefix, toSeasonYear, type SeasonYear } from "./data";
 
 function resultDocId(round: number, season: SeasonYear): string {
-  return `${season}_${round}`;
+  return `${seasonDocPrefix(season)}${round}`;
 }
 
 function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {

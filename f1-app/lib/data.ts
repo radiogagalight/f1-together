@@ -297,6 +297,23 @@ export function toSeasonYear(value: unknown, fallback: SeasonYear = 2026): Seaso
   return (SEASONS as number[]).includes(n) ? (n as SeasonYear) : fallback;
 }
 
+/**
+ * The "legacy" season whose Firestore docs predate season-namespacing. Its docs
+ * keep their original, un-prefixed ids (season_picks/{uid}, race_picks/{uid}_{round},
+ * race_results/{round}, race_classifications/{round}_{session}) and carry no
+ * `season` field — so no data migration was ever needed to stand up later seasons.
+ * Every season AFTER this one prefixes its doc ids with `${season}_` and writes a
+ * `season` field, so seasons can never collide. This is a fixed historical fact:
+ * 2026 is forever the legacy baseline; 2027 onward are already namespaced at write
+ * time, so a future rollover needs no migration either. See [[season-namespacing]].
+ */
+export const LEGACY_SEASON: SeasonYear = 2026;
+
+/** Doc-id prefix for a season: "" for the legacy season, `${season}_` otherwise. */
+export function seasonDocPrefix(season: SeasonYear): string {
+  return season === LEGACY_SEASON ? "" : `${season}_`;
+}
+
 /** True once a season's first race weekend has begun. */
 export function hasSeasonStarted(season: SeasonYear, nowMs: number = Date.now()): boolean {
   const first = getSeasonConfig(season).races[0];

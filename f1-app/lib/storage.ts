@@ -1,11 +1,11 @@
 import type { Firestore } from "firebase/firestore";
 import { doc, getDoc, setDoc, deleteDoc } from "firebase/firestore";
 import type { SeasonPredictions } from "./types";
-import { ACTIVE_SEASON, type SeasonYear } from "./data";
+import { ACTIVE_SEASON, seasonDocPrefix, type SeasonYear } from "./data";
 
 /** season_picks doc id, namespaced per season so seasons never overwrite each other. */
 function seasonPickDocId(userId: string, season: SeasonYear): string {
-  return `${season}_${userId}`;
+  return `${seasonDocPrefix(season)}${userId}`;
 }
 
 const DEFAULT_PREDICTIONS: SeasonPredictions = {

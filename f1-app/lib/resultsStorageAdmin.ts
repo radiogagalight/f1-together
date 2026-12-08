@@ -1,9 +1,9 @@
 import { getAdminDb } from "@/lib/firebase/admin";
 import type { RaceResult } from "./types";
-import { ACTIVE_SEASON, type SeasonYear } from "./data";
+import { ACTIVE_SEASON, seasonDocPrefix, type SeasonYear } from "./data";
 
 function resultDocId(round: number, season: SeasonYear): string {
-  return `${season}_${round}`;
+  return `${seasonDocPrefix(season)}${round}`;
 }
 
 function dbRowToRaceResult(row: Record<string, unknown>): RaceResult {

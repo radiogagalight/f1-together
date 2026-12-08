@@ -1,7 +1,7 @@
 import type { Firestore } from "firebase/firestore";
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import type { RacePrediction } from "./types";
-import { ACTIVE_SEASON, type SeasonYear } from "./data";
+import { ACTIVE_SEASON, seasonDocPrefix, type SeasonYear } from "./data";
 
 const DEFAULT_RACE_PREDICTION: RacePrediction = {
   qualPole: null,
@@ -25,7 +25,7 @@ const DEFAULT_RACE_PREDICTION: RacePrediction = {
 };
 
 function pickDocId(userId: string, round: number, season: SeasonYear): string {
-  return `${season}_${userId}_${round}`;
+  return `${seasonDocPrefix(season)}${userId}_${round}`;
 }
 
 function dbRowToRacePick(row: Record<string, unknown>): RacePrediction {

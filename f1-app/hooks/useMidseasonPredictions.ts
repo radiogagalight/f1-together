@@ -3,14 +3,14 @@
 import { useState, useEffect, useCallback } from "react";
 import type { MidseasonPredictions } from "@/lib/types";
 import { getDb } from "@/lib/firebase/db";
-import { ACTIVE_SEASON } from "@/lib/data";
+import { ACTIVE_SEASON, seasonDocPrefix } from "@/lib/data";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 
 const DEFAULT: MidseasonPredictions = { wdcWinner: null, wccWinner: null };
 
 /** midseason_picks doc id, namespaced per season. */
 function midseasonDocId(userId: string): string {
-  return `${ACTIVE_SEASON}_${userId}`;
+  return `${seasonDocPrefix(ACTIVE_SEASON)}${userId}`;
 }
 
 export function useMidseasonPredictions(userId: string | undefined) {
